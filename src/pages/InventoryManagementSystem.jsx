@@ -422,13 +422,22 @@ export default function InventoryManagementSystem() {
                       <span>Audited dealer credit accounts with automatic payment histories</span>
                     </div>
                   </div>
-                  <Link
-                    to="/projects/weldon-paints"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0796A8] hover:bg-[#1BBAC8] text-white text-xs font-bold transition shadow-md shadow-[#0796A8]/30"
-                  >
-                    <span>Read Full Weldon Paints Case Study</span>
-                    <ExternalLink size={13} />
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Link
+                      to="/projects/weldon-paints"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0796A8] hover:bg-[#1BBAC8] text-white text-xs font-bold transition shadow-md shadow-[#0796A8]/30"
+                    >
+                      <span>Read Full Weldon Paints Case Study</span>
+                      <ExternalLink size={13} />
+                    </Link>
+                    <Link
+                      to="/pos-billing-software"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] text-white text-xs font-bold transition"
+                    >
+                      <span>Explore POS Billing Software</span>
+                      <ArrowRight size={13} />
+                    </Link>
+                  </div>
                 </div>
 
                 <div className="rounded-2xl overflow-hidden border border-white/10 bg-[#04111a] shadow-inner">

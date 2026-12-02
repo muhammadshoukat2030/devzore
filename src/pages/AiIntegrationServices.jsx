@@ -412,6 +412,24 @@ export default function AiIntegrationServices({ isDark }) {
         "Build entirely new custom AI software products, foundation model wrappers, and multi-tenant AI SaaS platforms from scratch.",
     },
     {
+      title: "AI Chatbot Development",
+      path: "/ai-chatbot-development",
+      desc:
+        "Custom website chatbots, WhatsApp assistants, and tool-calling AI agents grounded in your operational data.",
+    },
+    {
+      title: "AI RAG Integration",
+      path: "/ai-rag-integration",
+      desc:
+        "Connect company PDFs, knowledge bases, and MongoDB records to LLMs with hybrid vector search and role permissions.",
+    },
+    {
+      title: "AI Automation for Business",
+      path: "/ai-automation-for-business",
+      desc:
+        "Automate repetitive operational routing, structured document entry, and follow-up queues cleanly inside your software.",
+    },
+    {
       title: "Web Development",
       path: "/web-development",
       desc:

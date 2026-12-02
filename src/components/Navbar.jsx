@@ -39,6 +39,9 @@ export const SERVICES_GROUPS = [
     items: [
       { name: "Generative AI Development",     path: "/generative-ai-development" },
       { name: "AI Integration & LLM Services", path: "/ai-integration-services" },
+      { name: "AI Chatbot Development",        path: "/ai-chatbot-development" },
+      { name: "AI RAG Integration",            path: "/ai-rag-integration" },
+      { name: "AI Automation for Business",    path: "/ai-automation-for-business" },
       { name: "SaaS Product Development",      path: "/saas-product-development" },
       { name: "Startup MVP Development",       path: "/startup-mvp" },
     ],
@@ -86,6 +89,17 @@ export const SOLUTIONS = [
   { name: "Management Systems",        path: "/management-systems" },
   { name: "Custom Software Solutions", path: "/custom-software-solutions" },
   { name: "Qatar & GCC Software",      path: "/qatar-software-development" },
+];
+
+export const HIRE_TALENT = [
+  { name: "Hire Engineers (Hub)",   path: "/hire-engineers" },
+  { name: "Hire MERN Developers",   path: "/hire-mern-stack-developers" },
+  { name: "Hire React Developers",  path: "/hire-react-developers" },
+  { name: "Hire Next.js Developers",path: "/hire-nextjs-developers" },
+  { name: "Hire Node.js Developers",path: "/hire-nodejs-developers" },
+  { name: "Hire AI Developers",     path: "/hire-ai-developers" },
+  { name: "Hire SaaS Developers",   path: "/hire-saas-developers" },
+  { name: "Hire Mobile Developers", path: "/hire-mobile-app-developers" },
 ];
 
 export const RESOURCES = [
@@ -705,18 +719,21 @@ export default function Navbar() {
                 </Link>
               </li>
 
-              {/* HIRE ENGINEERS — Direct Link */}
-              <li className="list-none">
-                <Link
-                  to="/hire-engineers"
-                  onClick={handleLinkClick}
-                  aria-current={isHireActive ? "page" : undefined}
-                  className={navTriggerClass(isHireActive)}
-                >
-                  Hire Engineers
-                  {isHireActive && <ActiveBar />}
-                </Link>
-              </li>
+              {/* HIRE ENGINEERS — Dropdown */}
+              <NavDropdown
+                id="hire"
+                label="Hire Engineers"
+                items={HIRE_TALENT}
+                isMega={false}
+                isOpen={openMenu === "hire"}
+                isActive={isHireActive}
+                onOpen={handleOpen}
+                onClose={handleClose}
+                onToggle={handleToggle}
+                currentPath={currentPath}
+                onLinkClick={handleLinkClick}
+                alignRight={false}
+              />
 
               {/* RESOURCES — Compact Dropdown */}
               <NavDropdown
@@ -884,26 +901,16 @@ export default function Navbar() {
             <ChevronRight size={14} className="text-[#5e7f8a]" />
           </Link>
 
-          {/* Hire Engineers — Direct */}
-          <Link
-            to="/hire-engineers"
-            onClick={handleLinkClick}
-            aria-current={isHireActive ? "page" : undefined}
-            className={[
-              "flex items-center justify-between",
-              "min-h-[52px] py-4 border-b border-white/[0.07]",
-              "text-[14px] font-semibold",
-              isHireActive ? "text-[#19C3C8]" : "text-white",
-            ].join(" ")}
-          >
-            <span className="flex items-center gap-2">
-              Hire Engineers
-              <span className="px-1.5 py-0.5 rounded bg-[#19C3C8]/20 text-[#19C3C8] text-[10px] font-bold leading-tight">
-                Talent
-              </span>
-            </span>
-            <ChevronRight size={14} className="text-[#5e7f8a]" />
-          </Link>
+          {/* Hire Engineers Accordion */}
+          <MobileAccordionGroup
+            id="hire"
+            title="Hire Engineers"
+            items={HIRE_TALENT}
+            openId={mobileGroup}
+            setOpenId={setMobileGroup}
+            currentPath={currentPath}
+            onLinkClick={handleLinkClick}
+          />
 
           {/* Resources Accordion */}
           <MobileAccordionGroup

@@ -930,6 +930,56 @@ const Resources = () => {
           </div>
         </section>
 
+        {/* ARCHITECTURE & BUYING COMPARISONS */}
+        <section className="bg-[#04111a] border-t border-white/[0.08] py-10">
+          <div className="max-w-[1260px] mx-auto px-5 sm:px-6">
+            <div className="mb-6">
+              <p className="text-xs font-bold uppercase tracking-widest text-[#1bbac8] mb-1">
+                Technical & Buying Comparisons
+              </p>
+              <h2 className="text-xl sm:text-2xl font-bold text-white">
+                Balanced Guides for Engineering & Product Decisions
+              </h2>
+            </div>
+            <div className="grid sm:grid-cols-3 gap-5">
+              {[
+                {
+                  title: "Custom Software vs Off-the-Shelf",
+                  path: "/custom-software-vs-off-the-shelf",
+                  desc: "Evaluate workflow alignment, ownership tradeoffs, integration control, and when packaged software actually wins.",
+                },
+                {
+                  title: "MERN vs MEAN vs LAMP",
+                  path: "/mern-vs-mean-vs-lamp",
+                  desc: "Compare architecture, MongoDB vs SQL fit, React vs Angular vs PHP ecosystems, and real-time readiness.",
+                },
+                {
+                  title: "Build vs Buy SaaS",
+                  path: "/build-vs-buy-saas",
+                  desc: "Determine which subscriptions to keep versus when engineering an owned platform protects long-term control.",
+                },
+              ].map((item) => (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  onClick={scrollTop}
+                  className="group rounded-xl border border-white/[0.08] bg-[#061923] p-5 hover:border-[#1bbac8]/40 transition flex flex-col justify-between"
+                >
+                  <div>
+                    <h3 className="text-base font-bold text-white group-hover:text-[#1bbac8] transition mb-2">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs text-slate-300 leading-relaxed">{item.desc}</p>
+                  </div>
+                  <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#1bbac8]">
+                    Read Guide <ArrowRight size={12} />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* INTERNAL LINKS */}
 
         <section className="bg-[#06151d] border-t border-white/[0.06]">
@@ -942,6 +992,9 @@ const Resources = () => {
                 ["Blog", "/blog"],
                 ["Development Guides", "/guides"],
                 ["FAQs", "/faqs"],
+                ["Custom vs Off-the-Shelf", "/custom-software-vs-off-the-shelf"],
+                ["MERN vs MEAN vs LAMP", "/mern-vs-mean-vs-lamp"],
+                ["Build vs Buy SaaS", "/build-vs-buy-saas"],
                 ["Web Development", "/web-development"],
                 ["Generative AI", "/generative-ai-development"],
                 ["SaaS Development", "/saas-product-development"],

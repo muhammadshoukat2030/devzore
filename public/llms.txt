@@ -11,28 +11,39 @@
 - Business Model: Remote software engineering & digital product delivery
 - Geographic Service Areas: Worldwide (with active client track-record in Pakistan, Qatar, and internationally)
 
-## Core Capabilities & Services (20 Core Services)
+## Core Capabilities & Services (21 Services)
 1. Generative AI Development (https://devzore.com/generative-ai-development): AI chatbots, LLM integration, intelligent agents, RAG knowledge bases, and business automation.
-2. AI Integration & LLM Services (https://devzore.com/ai-integration-services): Connecting OpenAI ChatGPT, Claude, and Gemini APIs, RAG vector retrieval, and support bots into existing software products.
-3. Custom Web Development (https://devzore.com/web-development): Fast business websites, web portals, custom web applications, and interactive digital experiences.
-4. Next.js Development (https://devzore.com/nextjs-development): Server-side rendered (SSR) React applications, Next.js App Router, Server Components, and Core Web Vitals optimization.
-5. Mobile App Development (https://devzore.com/mobile-apps): Cross-platform iOS and Android mobile applications built for modern digital products.
-6. E-Commerce Development (https://devzore.com/ecommerce): Custom online stores, product catalogs, shopping carts, payment gateways, and inventory integration.
-7. Backend & API Development (https://devzore.com/backend-api): Node.js and Express REST APIs, database architecture, authentication, and secure integrations.
-8. MERN Stack Development (https://devzore.com/mern-stack-development): Full-stack web applications using MongoDB, Express.js, React.js, and Node.js.
-9. SaaS Product Development (https://devzore.com/saas-product-development): Multi-tenant cloud SaaS platforms, subscription billing, customer dashboards, and APIs.
-10. Inventory Management Systems (https://devzore.com/inventory-management-system): Custom multi-location stock tracking, POS billing, dealer credit ledgers, and reporting (proven by Weldon Paints).
-11. Distribution Management Systems (https://devzore.com/distribution-management-system): Fleet route logistics, field salesman order booking apps, and cash recovery audits (proven by FrostyOps).
-12. Installment Management Software (https://devzore.com/installment-management-software): Consumer credit financing, amortization plan generators, guarantor dossiers, and overdue collection dashboards.
-13. Tour Booking Systems (https://devzore.com/tour-booking-system): Excursion reservation platforms, real-time availability calendars, international card checkouts, and WhatsApp concierge (proven by Desert Safari Qatar & Gulf Dunes).
-14. Online Food Ordering Systems (https://devzore.com/food-ordering-system): Commission-free restaurant digital ordering platforms, visual menus, and real-time Kitchen Display Systems (proven by Sarab Express).
-15. UI/UX Design (https://devzore.com/ui-ux-design): User experience research, wireframing, Figma design systems, interactive prototypes, and UI handoff.
-16. Startup MVP Development (https://devzore.com/startup-mvp): Rapid MVP development and prototyping for startup founders to validate ideas and launch fast.
-17. Cloud & Deployment (https://devzore.com/cloud-deployment): Production hosting on Vercel, Cloudflare CDN/DNS, MongoDB Atlas, environment configuration, and CI/CD pipelines.
-18. Maintenance & Support (https://devzore.com/maintenance): Ongoing website and application maintenance, bug fixes, security updates, monitoring, and performance optimization.
-19. React Development (https://devzore.com/reactdevelopment): Component-driven frontend engineering, single-page applications, and interactive web dashboards.
-20. SEO Services (https://devzore.com/seo-services): Technical SEO, structured data JSON-LD, crawlability, on-page optimization, and Core Web Vitals speed.
-21. Digital Marketing (https://devzore.com/digital-marketing): Growth strategies, search visibility, content marketing, lead generation, and performance analytics.
+2. Custom Web Development (https://devzore.com/web-development): Fast business websites, web portals, custom web applications, and interactive digital experiences.
+3. Mobile App Development (https://devzore.com/mobile-apps): Cross-platform iOS and Android mobile applications built for modern digital products.
+4. E-Commerce Development (https://devzore.com/ecommerce): Custom online stores, product catalogs, shopping carts, payment gateways, and inventory integration.
+5. Backend & API Development (https://devzore.com/backend-api): Node.js and Express REST APIs, database architecture, authentication, and secure integrations.
+6. MERN Stack Development (https://devzore.com/mern-stack-development): Full-stack web applications using MongoDB, Express.js, React.js, and Node.js.
+7. SaaS Product Development (https://devzore.com/saas-product-development): Multi-tenant cloud SaaS platforms, subscription billing, customer dashboards, and APIs.
+8. UI/UX Design (https://devzore.com/ui-ux-design): User experience research, wireframing, Figma design systems, interactive prototypes, and UI handoff.
+9. Startup MVP Development (https://devzore.com/startup-mvp): Rapid MVP development and prototyping for startup founders to validate ideas and launch fast.
+10. Maintenance & Support (https://devzore.com/maintenance): Ongoing website and application maintenance, bug fixes, security updates, monitoring, and post-launch technical support.
+11. React Development (https://devzore.com/reactdevelopment): Component-driven frontend engineering, single-page applications, and interactive web dashboards.
+12. Cloud & Deployment (https://devzore.com/cloud-deployment): Production hosting on Vercel, Cloudflare CDN/DNS, MongoDB Atlas, environment configuration, and CI/CD pipelines.
+13. SEO Services (https://devzore.com/seo-services): Technical SEO, structured data JSON-LD, crawlability, on-page optimization, and Core Web Vitals speed.
+14. Digital Marketing (https://devzore.com/digital-marketing): Growth strategies, search visibility, content marketing, lead generation, and performance analytics.
+15. AI Integration & LLM Services (https://devzore.com/ai-integration-services): Connecting OpenAI ChatGPT, Claude, and Gemini APIs, RAG vector retrieval, and support bots into existing software products.
+16. Inventory Management Systems (https://devzore.com/inventory-management-system): Custom multi-location stock tracking, POS billing, dealer credit ledgers, and reporting (proven by Weldon Paints).
+17. Distribution Management Systems (https://devzore.com/distribution-management-system): Fleet route logistics, field salesman order booking apps, and cash recovery audits (proven by FrostyOps).
+18. Financial & Installment Software (https://devzore.com/installment-management-software): Consumer credit financing, amortization plan generators, guarantor dossiers, and overdue collection dashboards.
+19. Tour & Safari Booking Systems (https://devzore.com/tour-booking-system): Excursion reservation platforms, real-time availability calendars, international card checkouts, and WhatsApp concierge (proven by Desert Safari Qatar & Gulf Dunes).
+20. Online Food Ordering Systems (https://devzore.com/food-ordering-system): Commission-free restaurant digital ordering platforms, visual menus, and real-time Kitchen Display Systems (proven by Sarab Express).
+21. Next.js Development Services (https://devzore.com/nextjs-development): Server-side rendered (SSR) React applications, Next.js App Router, Server Components, and Core Web Vitals optimization.
+
+### Specialized AI Engineering Services
+- AI Chatbot Development (https://devzore.com/ai-chatbot-development): Custom conversational AI chatbots and autonomous AI agents for websites, support desks, and internal business workflows.
+- AI RAG Integration (https://devzore.com/ai-rag-integration): Retrieval-Augmented Generation pipelines connecting private company documents and databases to LLMs with grounded citations and access controls.
+- AI Automation for Business (https://devzore.com/ai-automation-for-business): AI workflow automation for support triage, invoice/document data entry, operational reporting, and automated follow-ups.
+
+### Specialized Business Systems
+- POS Billing Software (https://devzore.com/pos-billing-software): Retail and manufacturing counter billing, thermal receipts, barcode checkout, and dealer credit ledgers (proven by Weldon Paints).
+- Restaurant Management System (https://devzore.com/restaurant-management-system): Commission-free restaurant ordering, meal modifiers, Kitchen Display System (KDS), and counter billing (proven by Sarab Express).
+- Fleet Management System (https://devzore.com/fleet-management-system): Route manifests, vehicle loading, evening return stock audits, and logistics expense tracking (proven by FrostyOps).
+- Taekwondo Academy Management System (https://devzore.com/taekwondo-academy-management-system): Biometric facial/fingerprint attendance, bilingual Urdu admissions, baqaya fee receipts, and PTF belt certificates (proven by Al Murtaza Shah Taekwondo Academy).
 
 ## Software Solutions
 - Startup Solutions (https://devzore.com/startup-solutions): Fast MVPs, early-stage SaaS architecture, and iterative product engineering.
@@ -41,51 +52,74 @@
 - SaaS Solutions (https://devzore.com/saas-solutions): Cloud platforms, subscription billing, role-based access control, and API infrastructure.
 - Management Systems (https://devzore.com/management-systems): Tailored business management tools for inventory, sales, customer accounts, and reporting.
 - Custom Software Solutions (https://devzore.com/custom-software-solutions): Specialized digital platforms engineered around proprietary operational workflows.
+- Qatar Software Development (https://devzore.com/qatar-software-development): Custom web platforms, SaaS products, and booking systems for businesses in Qatar and the GCC.
 
-## Industries We Serve
-- Manufacturing & Retail: Centralized multi-warehouse stock control, formula cataloging, barcode batching, and point-of-sale (POS) billing systems (proven by Weldon Paints).
-- Food, Beverage & Distribution: Direct digital food ordering, Kitchen Display Systems (KDS), route dispatching, and high-velocity wholesale distribution ERPs (proven by Sarab Express & FrostyOps).
-- Tourism & Hospitality: High-conversion safari and excursion booking portals, real-time slot availability, multi-currency checkouts, and instant WhatsApp booking pathways (proven by Desert Safari Qatar & Gulf Dunes Tourism).
-- Finance & Installment Sales: Custom consumer credit underwriting, automated EMI repayment schedules, guarantor records, and overdue penalty collection dashboards (proven by Installment Management).
+## Industries We Serve (6 Industries)
+- Martial Arts & Sports Academies (https://devzore.com/industries/sports-academies): Full-stack academy ERPs, biometric attendance terminals, bilingual admissions, baqaya fee ledgers with dual-part receipts, and PTF belt certificates (proven by Al Murtaza Shah Taekwondo Academy).
+- Manufacturing & Retail (https://devzore.com/industries/manufacturing-retail): Centralized multi-warehouse stock control, formula cataloging, barcode batching, POS billing, and AI-assisted e-commerce storefronts (proven by Weldon Paints & FitZore Fashion).
+- Food, Beverage & Distribution (https://devzore.com/industries/food-beverage-distribution): Direct digital food ordering, Kitchen Display Systems (KDS), route dispatching, fleet manifests, and wholesale distribution ERPs (proven by Sarab Express & FrostyOps).
+- Tourism & Hospitality (https://devzore.com/industries/tourism-hospitality): High-conversion safari and excursion booking portals, real-time slot availability, multi-currency checkouts, and instant WhatsApp booking pathways (proven by Desert Safari Qatar & Gulf Dunes Tourism).
+- Finance & Installment Sales (https://devzore.com/industries/finance-installment-sales): Custom consumer credit underwriting, automated EMI repayment schedules, multi-investor equity ledgers, guarantor records, and overdue collection dashboards (proven by Installment Management).
+- Healthcare & Dental Practice (https://devzore.com/industries/healthcare-dental): Modern clinical web platforms, online patient appointment scheduling, interactive dental treatment catalogs, and specialist dentist profiles (proven by Prime Dental).
 
-## Real Projects & Case Studies
-- Weldon Paints (https://devzore.com/projects/weldon-paints): Full-stack inventory and business management system engineered with React, Node.js, Express, and MongoDB.
-- Sarab Express (https://devzore.com/projects/sarab-express): High-speed food ordering and digital menu platform built with the MERN stack.
-- Desert Safari Qatar (https://devzore.com/projects/desert-safari-qatar): Qatar tourism, safari excursion, and booking portal built with React, Node.js, MongoDB, and SEO.
-- Gulf Dunes Tourism (https://devzore.com/projects/gulf-dunes-tourism): Qatar tourism platform and travel booking portal built with React, Node.js, MongoDB, and SEO.
-- FrostyOps (https://devzore.com/projects/frostyops): Comprehensive ice cream distribution and sales management system managing products, warehouse inventory, field salesmen, supplier invoicing, expenses, and operational analytics (MERN stack).
-- Installment Management (https://devzore.com/projects/installment-management): Financial sales and installment tracking system managing customer installment schedules, collections, investor accounts, payment records, and reporting (MERN stack).
+## Real Projects & Case Studies (9 Case Studies)
+- Al Murtaza Shah Taekwondo Academy (https://devzore.com/projects/taekwondo-academy-management): Enterprise martial arts academy ERP with biometric attendance, bilingual English/Urdu admissions, baqaya fee arrears with dual-part receipts, and official PTF belt promotion certificates (MERN stack).
+- FitZore Fashion (https://devzore.com/projects/fitzore-fashion-ecommerce): AI-powered virtual try-on luxury fashion e-commerce platform with in-browser 33-point live silhouette tracking, smart size calculator, and multi-currency Stripe checkout (React, Node.js, MongoDB, TensorFlow.js).
+- Weldon Paints (https://devzore.com/projects/weldon-paints): Full-stack inventory, formula cataloging, and POS management system engineered with React, Node.js, Express, and MongoDB.
+- Sarab Express (https://devzore.com/projects/sarab-express): High-speed digital food ordering, meal customizer, and kitchen display platform built with the MERN stack.
+- Desert Safari Qatar (https://devzore.com/projects/desert-safari-qatar): Qatar tourism, safari excursion, and booking portal built with React, Node.js, MongoDB, and Technical SEO.
+- Gulf Dunes Tourism (https://devzore.com/projects/gulf-dunes-tourism): Qatar tourism platform and excursion booking portal built with React, Node.js, MongoDB, and Technical SEO.
+- FrostyOps (https://devzore.com/projects/frostyops): Route logistics and distribution management ERP managing cold-chain inventory, salesmen dispatches, return stock audits, supplier invoicing, and operational analytics (MERN stack).
+- Prime Dental (https://devzore.com/projects/prime-dental): Modern dental clinic web platform featuring online patient appointment booking, dental procedure catalogs, and specialist dentist profiles (React, Node.js, Express, Tailwind CSS).
+- Installment Management (https://devzore.com/projects/installment-management): Owner and multi-investor financial sales and installment tracking system managing customer EMI schedules, collections, investor equity accounts, payment records, and reporting (MERN stack).
+
+## Hire Dedicated Developers
+- Hire Dedicated Engineers Hub (https://devzore.com/hire-engineers): Dedicated developer engagement models and technical matching for companies worldwide.
+- Hire AI Developers (https://devzore.com/hire-ai-developers): Dedicated engineers for LLM integration, RAG pipelines, AI chatbots, and OpenAI, Claude, or Gemini APIs.
+- Hire SaaS Developers (https://devzore.com/hire-saas-developers): Dedicated engineers for multi-tenant SaaS architectures, subscription billing, dashboards, and REST APIs.
+- Hire Mobile App Developers (https://devzore.com/hire-mobile-app-developers): Dedicated React Native developers for cross-platform iOS and Android business applications.
+- Hire MERN Stack Developers (https://devzore.com/hire-mern-stack-developers): Dedicated full-stack MongoDB, Express.js, React, and Node.js engineers.
+- Hire React Developers (https://devzore.com/hire-react-developers): Dedicated frontend React.js engineers for single-page web applications and dashboards.
+- Hire Next.js Developers (https://devzore.com/hire-nextjs-developers): Dedicated Next.js engineers for App Router, SSR, Server Components, and Core Web Vitals.
+- Hire Node.js Developers (https://devzore.com/hire-nodejs-developers): Dedicated backend Node.js engineers for REST APIs, microservices, and databases.
+
+## Technical Comparisons & Buying Guides
+- Custom Software vs Off-the-Shelf (https://devzore.com/custom-software-vs-off-the-shelf): Decision framework comparing off-the-shelf tools vs bespoke software engineering across workflow fit, ownership, and integrations.
+- MERN vs MEAN vs LAMP (https://devzore.com/mern-vs-mean-vs-lamp): Technical architecture comparison for CTOs and product buyers evaluating MERN, MEAN, and LAMP stacks.
+- Build vs Buy SaaS (https://devzore.com/build-vs-buy-saas): Decision guide evaluating when to engineer an owned SaaS platform versus subscribing to commercial software.
 
 ## Technology Stack
 - Frontend: React, Next.js, JavaScript (ES6+), HTML5, CSS3, Tailwind CSS, Vite
 - Backend & APIs: Node.js, Express.js, REST APIs
-- Databases: MongoDB, Mongoose, MongoDB Atlas
+- Databases: MongoDB, Mongoose, MongoDB Atlas, PostgreSQL
+- AI & LLMs: OpenAI API, Anthropic Claude API, Google Gemini API, RAG & Vector Databases
 - Mobile: React Native
 - Cloud, Hosting & Infrastructure: Vercel, Cloudflare, Git, GitHub, NPM
 
 ## Development Process
-1. Planning: Requirements analysis, technical scoping, timeline estimates, and database architecture.
-2. UI/UX Design: Low-fidelity wireframes, user interface design in Figma, and interactive prototypes.
+1. Planning: Requirements analysis, technical scoping, milestone planning, and database architecture.
+2. UI/UX Design: Wireframes, user interface design in Figma, and interactive prototypes.
 3. Engineering: Modern, maintainable full-stack development following clean code and security standards.
-4. Launch & Support: Production deployment, 100% source code handover, and post-launch maintenance.
+4. Launch & Post-Launch Support: Production deployment, 100% source code handover, and post-launch maintenance.
 
 ## Key Differentiators
 - 180+ Projects Delivered across Pakistan, Qatar, and international markets.
 - Direct communication with founder and engineering lead (Muhammad Shoukat).
 - 100% full source code handover with zero vendor lock-in.
-- Transparent project scoping with fixed or milestone-based delivery.
-- Reliable post-launch warranty, maintenance, and technical support.
+- Post-Launch Support, maintenance, and reliable technical assistance.
 
 ## Key Links
 - Homepage: https://devzore.com/
 - About DevZore: https://devzore.com/about
 - All Services: https://devzore.com/allservices
 - Projects & Case Studies: https://devzore.com/projects
+- Industries We Serve: https://devzore.com/industries
+- Hire Dedicated Engineers: https://devzore.com/hire-engineers
 - Technologies: https://devzore.com/technologies
 - Our Process: https://devzore.com/our-process
-- Hire Dedicated Engineers: https://devzore.com/hire-engineers
+- Resources Hub: https://devzore.com/resources
+- Development Guides: https://devzore.com/guides
 - DevZore Journal / Blog: https://devzore.com/blog
-- Industries We Serve: https://devzore.com/industries
 - Careers: https://devzore.com/careers
 - FAQs: https://devzore.com/faqs
 - Contact: https://devzore.com/contact

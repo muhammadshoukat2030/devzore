@@ -120,7 +120,7 @@ export default function ProjectsPage() {
             </h1>
 
             <p className="mt-5 max-w-3xl text-base sm:text-lg text-slate-300 leading-relaxed">
-              Explore selected real-world software engineering case studies from 180+ delivered client solutions worldwide. From custom MERN business platforms and route distribution ERPs to digital food ordering, healthcare clinical systems, and international tourism portals.
+              Explore 9 selected real-world software engineering case studies from 180+ delivered client solutions worldwide. From custom MERN business platforms and route distribution ERPs to digital food ordering, healthcare clinical systems, and international tourism portals.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">

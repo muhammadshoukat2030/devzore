@@ -449,6 +449,20 @@ const GenerativeAIDevelopment = () => {
       path: "/web-development",
     },
     {
+      label: "CHATBOTS & AGENTS",
+      title: "AI Chatbot Development",
+      desc:
+        "Custom website chatbots, customer support assistants, and tool-calling AI agents grounded in your business data.",
+      path: "/ai-chatbot-development",
+    },
+    {
+      label: "PRIVATE KNOWLEDGE",
+      title: "AI RAG Integration",
+      desc:
+        "Hybrid vector and keyword document search connecting internal PDFs, manuals, and databases to verified LLM answers.",
+      path: "/ai-rag-integration",
+    },
+    {
       label: "MVP",
       title: "Startup MVP Development",
       desc:

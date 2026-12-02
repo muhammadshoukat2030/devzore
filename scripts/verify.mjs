@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
+import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import puppeteer from "../node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js";
 import { announcement } from "../src/data/announcement.js";
@@ -10,6 +11,7 @@ import { testimonials } from "../src/data/testimonials.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const rootDir = path.resolve(__dirname, "..");
 const distDir = path.resolve(__dirname, "../dist");
 
 console.log("=========================================");
@@ -345,9 +347,9 @@ for (const route of hireRoutes) {
   }
 }
 
-// 20 Core Services check in pre-rendered contact & allservices
+// 21 Core Services check in pre-rendered allservices & llms.txt
 const allServicesUpdatedHtml = fs.readFileSync(path.resolve(distDir, "allservices/index.html"), "utf-8");
-assert(allServicesUpdatedHtml.includes("20"), "All Services page contains updated '20' services count");
+assert(allServicesUpdatedHtml.includes("21"), "All Services page contains updated '21' services count");
 
 // Micro-fix check: zero pages leak "Price: 0 USD"
 let priceDumpCount = 0;
@@ -365,7 +367,7 @@ assert(homeHtml.includes("clients worldwide"), "Homepage includes worldwide targ
 if (fs.existsSync(llmsPath)) {
   const llmsContent = fs.readFileSync(llmsPath, "utf-8");
   assert(llmsContent.includes("worldwide") || llmsContent.includes("Worldwide"), "llms.txt includes Worldwide service framing");
-  assert(llmsContent.includes("20 Core Services") || llmsContent.includes("20 Services"), "llms.txt includes '20 Core Services'");
+  assert(llmsContent.includes("21 Core Services") || llmsContent.includes("21 Services") || llmsContent.includes("(21 Services"), "llms.txt includes '21 Services'");
 }
 
 // 10. Devsinc-Flow Trust & Authority Layer Verification
@@ -653,10 +655,35 @@ try {
   });
 
   const page = await browserInstance.newPage();
+  const pageErrors = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  const growthRoutesList = [
+    "/hire-ai-developers",
+    "/hire-saas-developers",
+    "/hire-mobile-app-developers",
+    "/ai-chatbot-development",
+    "/ai-rag-integration",
+    "/ai-automation-for-business",
+    "/pos-billing-software",
+    "/restaurant-management-system",
+    "/fleet-management-system",
+    "/industries/manufacturing-retail",
+    "/industries/food-beverage-distribution",
+    "/industries/tourism-hospitality",
+    "/industries/finance-installment-sales",
+    "/industries/healthcare-dental",
+    "/industries/sports-academies",
+    "/custom-software-vs-off-the-shelf",
+    "/mern-vs-mean-vs-lamp",
+    "/build-vs-buy-saas",
+  ];
+
   const testRoutes = [
     "/",
     "/about",
     "/contact",
+    "/web-development",
     "/allservices",
     "/projects",
     "/projects/weldon-paints",
@@ -669,16 +696,22 @@ try {
     "/nextjs-development",
     "/careers",
     "/hire-engineers",
+    "/industries",
+    "/resources",
+    ...growthRoutesList,
   ];
 
   for (const r of testRoutes) {
-    await page.goto(`http://localhost:9877${r}`, { waitUntil: "load" });
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    const resp = await page.goto(`http://localhost:9877${r}`, { waitUntil: "networkidle0" });
+    await page.waitForSelector("h1", { timeout: 5000 }).catch(() => {});
+    await new Promise((resolve) => setTimeout(resolve, 150));
     const domTitles = await page.$$eval("title", (els) => els.map((e) => e.textContent));
     const domDescs = await page.$$eval('meta[name="description"]', (els) => els.map((e) => e.getAttribute("content")));
     const domRobots = await page.$$eval('meta[name="robots"]', (els) => els.map((e) => e.getAttribute("content")));
     const domCanonicals = await page.$$eval('link[rel="canonical"]', (els) => els.map((e) => e.getAttribute("href")));
+    const domH1Count = await page.$$eval("h1", (els) => els.length);
 
+    assert(resp && resp.status() === 200, `HTTP 200 for ${r}`);
     assert(
       domTitles.length === 1,
       `Rendered DOM for ${r} has exactly one <title> (found ${domTitles.length})`
@@ -686,6 +719,10 @@ try {
     assert(
       domDescs.length === 1,
       `Rendered DOM for ${r} has exactly one meta description (found ${domDescs.length})`
+    );
+    assert(
+      domH1Count === 1,
+      `Rendered DOM for ${r} has exactly one <h1> (found ${domH1Count})`
     );
     assert(
       !domRobots.some((val) => val && val.includes("noindex")),
@@ -720,9 +757,14 @@ try {
       if (hasAdditionalDetails) headlessPass = false;
     }
 
-    if (domTitles.length !== 1 || domDescs.length !== 1 || domCanonicals[0] !== expectedCanonical) {
+    if (!resp || resp.status() !== 200 || domTitles.length !== 1 || domDescs.length !== 1 || domH1Count !== 1 || domCanonicals[0] !== expectedCanonical) {
       headlessPass = false;
     }
+  }
+  assert(pageErrors.length === 0, `Zero uncaught browser runtime pageErrors across ${testRoutes.length} routes (found: ${pageErrors.length})`);
+  if (pageErrors.length > 0) {
+    console.error("  Browser errors:", pageErrors);
+    headlessPass = false;
   }
 } catch (e) {
   console.error("Headless verification error:", e.message);
@@ -733,6 +775,190 @@ try {
 }
 
 assert(headlessPass, "All tested routes pass post-hydration DOM single-title and single-meta-description check");
+
+// =========================================================================
+// TEST 15: Growth Round (18 New Pages + Consistency Fixes + MERN Expansion)
+// =========================================================================
+console.log("\n--- TEST 15: Growth Round Comprehensive Verification ---");
+
+const growthRoutes = [
+  "/hire-ai-developers",
+  "/hire-saas-developers",
+  "/hire-mobile-app-developers",
+  "/ai-chatbot-development",
+  "/ai-rag-integration",
+  "/ai-automation-for-business",
+  "/pos-billing-software",
+  "/restaurant-management-system",
+  "/fleet-management-system",
+  "/industries/manufacturing-retail",
+  "/industries/food-beverage-distribution",
+  "/industries/tourism-hospitality",
+  "/industries/finance-installment-sales",
+  "/industries/healthcare-dental",
+  "/industries/sports-academies",
+  "/custom-software-vs-off-the-shelf",
+  "/mern-vs-mean-vs-lamp",
+  "/build-vs-buy-saas",
+];
+
+// 15.1 Sitemap 100 URLs & zero baseline URLs lost
+assert(locMatches.length === 100, `Sitemap contains exact 100 URLs (found ${locMatches.length})`);
+let baselineUrls = [];
+try {
+  const baselineXml = execSync("git show HEAD:public/sitemap.xml", { cwd: rootDir, encoding: "utf8" });
+  baselineUrls = [...baselineXml.matchAll(/<loc>(https:\/\/devzore\.com[^<]*)<\/loc>/g)].map((m) => m[1]);
+} catch {
+  baselineUrls = [];
+}
+if (baselineUrls.length > 0) {
+  const missingBaseline = baselineUrls.filter((u) => !validSitemapPaths.has(u.replace("https://devzore.com", "").replace(/\/$/, "") || "/"));
+  assert(missingBaseline.length === 0, `All ${baselineUrls.length} baseline sitemap URLs remain intact (missing: ${missingBaseline.length})`);
+}
+
+// 15.2 All 18 new pages quality gates
+const stripTags = (html) =>
+  html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&[a-z#0-9]+;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const newPageParagraphs = new Map();
+let growthDuplicateParas = 0;
+
+for (const route of growthRoutes) {
+  assert(validSitemapPaths.has(route), `New route in sitemap: ${route}`);
+  assert(linkInDegree[route] && linkInDegree[route].size >= 2, `${route} has >= 2 incoming internal links (found ${linkInDegree[route]?.size || 0})`);
+
+  const filePath = path.resolve(distDir, route.replace(/^\//, ""), "index.html");
+  assert(fs.existsSync(filePath), `Pre-rendered HTML exists for ${route}`);
+  if (!fs.existsSync(filePath)) continue;
+
+  const html = fs.readFileSync(filePath, "utf8");
+  const tMatch = html.match(/<title>(.*?)<\/title>/is);
+  const titleLen = tMatch ? tMatch[1].trim().length : 0;
+  assert(titleLen >= 50 && titleLen <= 60, `${route} <title> length is ${titleLen} (50-60)`);
+
+  const dMatch = html.match(/<meta\s+name=["']description["']\s+content=["']([^"']*)["']/i);
+  const descLen = dMatch ? dMatch[1].trim().length : 0;
+  assert(descLen >= 150 && descLen <= 160, `${route} meta description length is ${descLen} (150-160)`);
+
+  const expectedCanon = `https://devzore.com${route}`;
+  assert(html.includes(`<link rel="canonical" href="${expectedCanon}"`), `${route} has self-referencing canonical`);
+  assert((html.match(/<h1[\s>]/gi) || []).length === 1, `${route} has exactly one <h1>`);
+  assert(
+    html.includes('property="og:title"') && html.includes('property="og:description"') && html.includes('property="og:url"'),
+    `${route} has OG tags`
+  );
+
+  // Schemas
+  assert(html.includes('"@type":"WebPage"'), `${route} has WebPage schema`);
+  assert(html.includes('"@type":"BreadcrumbList"'), `${route} has BreadcrumbList schema`);
+  assert(html.includes('"@type":"FAQPage"'), `${route} has FAQPage schema`);
+  if (!growthRoutes.slice(15).includes(route)) {
+    assert(html.includes('"@type":"Service"'), `${route} has Service schema`);
+  }
+  if (["/ai-chatbot-development", "/ai-rag-integration", "/ai-automation-for-business"].includes(route)) {
+    assert(html.includes('"@type":"OfferCatalog"'), `${route} AI service has OfferCatalog schema`);
+  }
+
+  // Visible <main> word count & anti-duplication
+  const mainMatch = html.match(/<main[^>]*>([\s\S]*?)<\/main>/i);
+  const mainHtml = mainMatch ? mainMatch[1] : "";
+  const mainText = stripTags(mainHtml);
+  const mainWords = mainText.split(/\s+/).filter(Boolean).length;
+  assert(mainWords >= 1200, `${route} <main> word count = ${mainWords} (>= 1200)`);
+
+  // Forbidden content check (exclude nav/footer CTA global announcement; check mainHtml + JSON-LD)
+  const ldBlocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi)].map((m) => m[1]).join(" ");
+  const auditScope = `${mainText} ${ldBlocks}`;
+  assert(!/\$\d|\bUSD\b|\bPKR\b|\bprice\b|\bpricing\b|\bprices\b|starting from|"offers":|"price":|180\+|24\/7|OWNER TO CONFIRM/i.test(auditScope), `${route} passes zero-price / zero-180+ / zero-24/7 audit`);
+
+  // Paragraph uniqueness across all 18 new pages (exclude shared RequirementsCTA block lines)
+  const paras = [...mainHtml.matchAll(/<(?:p|li)[^>]*>([\s\S]*?)<\/(?:p|li)>/gi)].map((m) => stripTags(m[1]));
+  for (const pText of paras) {
+    if (pText.includes("hellodevzore@gmail.com") || pText.includes("+92 334 8004300")) continue;
+    if (pText.split(/\s+/).length >= 16) {
+      const key = pText.toLowerCase();
+      if (newPageParagraphs.has(key) && newPageParagraphs.get(key) !== route) {
+        growthDuplicateParas++;
+        console.error(`  ❌ Duplicate paragraph across ${newPageParagraphs.get(key)} and ${route}: "${pText.slice(0, 80)}..."`);
+      } else {
+        newPageParagraphs.set(key, route);
+      }
+    }
+  }
+}
+assert(growthDuplicateParas === 0, `Zero duplicated long paragraphs across the 18 new pages (found: ${growthDuplicateParas})`);
+
+// 15.3 /projects & llms.txt consistency
+assert(projectsIndexHtml.includes("9 selected case studies"), "/projects pre-rendered text states 9 case studies");
+assert(projectsIndexHtml.includes("180+"), "/projects preserves 180+ total count");
+const llmsFull = fs.readFileSync(llmsPath, "utf8");
+assert(llmsFull.includes("21 Services"), "llms.txt states 21 Services");
+assert(llmsFull.includes("6 Industries"), "llms.txt states 6 Industries");
+assert(llmsFull.includes("9 Case Studies"), "llms.txt states 9 Case Studies");
+assert(llmsFull.includes("180+"), "llms.txt preserves 180+");
+assert(llmsFull.includes("hellodevzore@gmail.com") && llmsFull.includes("+92 334 8004300"), "llms.txt has unified verified contact details");
+for (const route of growthRoutes) {
+  assert(llmsFull.includes(route), `llms.txt lists new URL: ${route}`);
+}
+
+// 15.4 Case studies: zero Additional Details / zero price/offers schema / only secondaryServiceSlug additions in projectsData.js
+for (const slug of caseStudySlugs) {
+  const cHtml = fs.readFileSync(path.resolve(distDir, `projects/${slug}/index.html`), "utf8");
+  assert(!/Additional Details/i.test(stripTags(cHtml)), `projects/${slug} has zero Additional Details`);
+  const cLd = [...cHtml.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi)].map((m) => m[1]).join(" ");
+  assert(!/"offers":|"price":/i.test(cLd), `projects/${slug} JSON-LD has zero price/offers fields`);
+}
+try {
+  const pDiff = execSync("git diff -U0 HEAD -- src/data/projectsData.js", { cwd: rootDir, encoding: "utf8" });
+  const changedLines = pDiff.split(/\r?\n/).filter((l) => (/^[+-]/.test(l) && !/^[+-]{3}/.test(l)));
+  const nonSecondary = changedLines.filter((l) => !/secondaryService(?:Slug|Name)/.test(l));
+  assert(nonSecondary.length === 0, `src/data/projectsData.js case study text & numbers unchanged vs HEAD (non-secondary changes: ${nonSecondary.length})`);
+} catch {
+  assert(false, "Unable to inspect projectsData.js diff");
+}
+
+// 15.5 /mern-stack-development expansion & unchanged metadata
+const mernHtml = fs.readFileSync(path.resolve(distDir, "mern-stack-development/index.html"), "utf8");
+const mernMainMatch = mernHtml.match(/<main[^>]*>([\s\S]*?)<\/main>/i);
+const mernMainWords = stripTags(mernMainMatch ? mernMainMatch[1] : "").split(/\s+/).filter(Boolean).length;
+assert(mernMainWords >= 1500, `/mern-stack-development <main> word count = ${mernMainWords} (>= 1500)`);
+assert(mernHtml.includes("/projects/weldon-paints") && mernHtml.includes("/projects/frostyops") && mernHtml.includes("/projects/installment-management"), "/mern-stack-development links to all 3 MERN case studies");
+assert(mernHtml.includes("/ai-integration-services"), "/mern-stack-development links to /ai-integration-services");
+try {
+  const headPrerender = execSync("git show HEAD:scripts/prerender.mjs", { cwd: rootDir, encoding: "utf8" });
+  assert(headPrerender.includes("MERN Stack Development Services | React & Node | DevZore") && mernHtml.includes("<title>MERN Stack Development Services | React & Node | DevZore</title>"), "/mern-stack-development preserves original <title>");
+  assert(/<h1[^>]*>MERN Stack Development Services<\/h1>/i.test(mernHtml), "/mern-stack-development preserves original <h1>");
+} catch { /* fallback ignored */ }
+
+// 15.6 Navbar rules & Zero Blog Changes
+const navbarSrc = fs.readFileSync(path.resolve(rootDir, "src/components/Navbar.jsx"), "utf8");
+const servicesGroupsBlock = navbarSrc.slice(navbarSrc.indexOf("export const SERVICES_GROUPS"), navbarSrc.indexOf("export const SOLUTIONS"));
+assert(
+  servicesGroupsBlock.includes("/ai-chatbot-development") &&
+  servicesGroupsBlock.includes("/ai-rag-integration") &&
+  servicesGroupsBlock.includes("/ai-automation-for-business"),
+  "Navbar SERVICES_GROUPS includes all 3 new AI pages"
+);
+assert(
+  !servicesGroupsBlock.includes("/pos-billing-software") &&
+  !servicesGroupsBlock.includes("/restaurant-management-system") &&
+  !servicesGroupsBlock.includes("/fleet-management-system"),
+  "Navbar SERVICES_GROUPS keeps all 3 niche system pages out of top nav dropdown"
+);
+
+try {
+  const diffFiles = execSync("git diff --name-only HEAD", { cwd: rootDir, encoding: "utf8" }).trim().split(/\r?\n/).filter(Boolean);
+  const blogChanges = diffFiles.filter((f) => /blog/i.test(f));
+  assert(blogChanges.length === 0, `Zero blog files modified (changed blog files: ${blogChanges.length})`);
+} catch {
+  assert(false, "Unable to verify git diff for untouched blog files");
+}
 
 console.log("\n=========================================");
 console.log(`VERIFICATION SUMMARY: ${passes} Passed, ${failures} Failed`);

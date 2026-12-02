@@ -4,6 +4,7 @@ import {
   Activity,
   ArrowRight,
   ArrowUpRight,
+  Award,
   CheckCircle2,
   Compass,
   CreditCard,
@@ -154,6 +155,31 @@ const industriesData = [
     serviceUrl: "/web-development",
     serviceName: "Healthcare Web Development",
   },
+  {
+    id: "sports-academies",
+    icon: <Award size={26} className="text-[#1bbac8]" />,
+    title: "Martial Arts & Sports Academies",
+    tagline: "Enterprise academy ERPs with bilingual admissions, biometric attendance, baqaya fee receipts, and belt certificates.",
+    challenges: [
+      "Manual paper admission forms and loose fee books leading to missed monthly arrears (baqaya).",
+      "Time-consuming class roll calls without structured Present, Leave, Absent, and Late attendance tracking.",
+      "Unindexed student belt promotions, tournament medals, and federation certificate serial archives.",
+    ],
+    whatWeBuild: [
+      "Bilingual Urdu/English digital admission desk with automatic fee ledger initialization.",
+      "Biometric facial/fingerprint & digital attendance terminals with rolling analytics.",
+      "Dual-part perforated fee receipts, automated arrears carry-forwards, and PTF/KPTA belt certificates.",
+    ],
+    caseStudies: [
+      {
+        title: "Al Murtaza Taekwondo Academy",
+        desc: "Complete martial arts academy management ERP powering admissions, biometric attendance, fee audits, and belt certifications.",
+        url: "/projects/taekwondo-academy-management",
+      },
+    ],
+    serviceUrl: "/taekwondo-academy-management-system",
+    serviceName: "Academy Management Software",
+  },
 ];
 
 const Industries = () => {
@@ -240,6 +266,14 @@ const Industries = () => {
 
                 <div className="flex flex-wrap gap-2 shrink-0">
                   <Link
+                    to={`/industries/${ind.id}`}
+                    onClick={scrollTop}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0796A8] hover:bg-[#1BBAC8] text-white text-xs font-bold transition"
+                  >
+                    <span>Explore {ind.title}</span>
+                    <ArrowRight size={12} />
+                  </Link>
+                  <Link
                     to={ind.serviceUrl}
                     onClick={scrollTop}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-500/15 text-[#1bbac8] hover:bg-cyan-500/25 border border-cyan-500/30 text-xs font-bold transition"
@@ -282,7 +316,7 @@ const Industries = () => {
                     <span>What DevZore Engineers</span>
                   </h3>
                   <ul className="space-y-2.5">
-                    {ind.whatWeBuild.map((w, i) => (
+                    {(ind.whatWeBuild || ind.solutions || []).map((w, i) => (
                       <li key={i} className="flex items-start gap-2.5 text-xs text-slate-200 leading-relaxed">
                         <span className="text-[#1bbac8] font-bold shrink-0 mt-0.5">✓</span>
                         <span>{w}</span>

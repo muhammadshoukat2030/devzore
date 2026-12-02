@@ -39,6 +39,18 @@ const Footer = () => {
       path: "/ai-integration-services",
     },
     {
+      label: "AI Chatbot Development",
+      path: "/ai-chatbot-development",
+    },
+    {
+      label: "AI RAG Integration",
+      path: "/ai-rag-integration",
+    },
+    {
+      label: "AI Automation for Business",
+      path: "/ai-automation-for-business",
+    },
+    {
       label: "Web Development",
       path: "/web-development",
     },
@@ -144,6 +156,18 @@ const Footer = () => {
     {
       label: "Node.js Developers",
       path: "/hire-nodejs-developers",
+    },
+    {
+      label: "AI Developers",
+      path: "/hire-ai-developers",
+    },
+    {
+      label: "SaaS Developers",
+      path: "/hire-saas-developers",
+    },
+    {
+      label: "Mobile App Developers",
+      path: "/hire-mobile-app-developers",
     },
   ];
 

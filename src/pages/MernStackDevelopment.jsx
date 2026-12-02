@@ -34,10 +34,11 @@ import {
 } from "lucide-react";
 import PricingBlock from "../components/PricingBlock";
 import { projectsData } from "../data/projectsData";
+import { mernExpansionContent } from "../data/mernExpansionContent";
 import { trackLeadSubmission } from "../utils/analytics";
 
 const mernProjects = projectsData.filter((p) =>
-  ["weldon-paints", "frostyops", "prime-dental"].includes(p.slug)
+  ["weldon-paints", "frostyops", "installment-management", "prime-dental"].includes(p.slug)
 );
 
 const MernStackDevelopment = () => {
@@ -1146,7 +1147,7 @@ ${formData.message}`
               </Link>
             </div>
 
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid md:grid-cols-2 gap-6">
               {mernProjects.map((project) => (
                 <article
                   key={project.slug}
@@ -1678,6 +1679,149 @@ ${formData.message}`
                     {item.desc}
                   </p>
                 </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* =====================================================
+            KEY CHALLENGES SOLVED (GROWTH ROUND ADDITIVE)
+        ===================================================== */}
+
+        <section
+          aria-labelledby="mern-challenges-heading"
+          className="py-12 md:py-16 bg-[#f7f9fa] border-t border-slate-200"
+          style={lightGrid}
+        >
+          <div className="max-w-[1260px] mx-auto px-5 sm:px-6">
+            <div className="max-w-[820px] mb-8">
+              <SectionLabel>Key Challenges Solved</SectionLabel>
+              <h2
+                id="mern-challenges-heading"
+                className="text-[#071923] text-[28px] sm:text-[33px] md:text-[39px] leading-[1.08] tracking-[-0.035em] font-semibold mt-3"
+              >
+                {mernExpansionContent.outcomeHeadline}
+              </h2>
+              <p className="text-slate-600 text-[14px] leading-6 mt-3">
+                {mernExpansionContent.approachParagraphs[0]}
+              </p>
+              <p className="text-slate-600 text-[14px] leading-6 mt-2.5">
+                {mernExpansionContent.approachParagraphs[1]}
+              </p>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-5">
+              {mernExpansionContent.keyChallenges.map((item) => (
+                <article
+                  key={item.title}
+                  className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+                >
+                  <h3 className="text-[#071923] text-[16px] font-bold mb-2">
+                    {item.title}
+                  </h3>
+                  <p className="text-[13px] text-rose-700 leading-relaxed mb-3">
+                    <strong>Problem:</strong> {item.pain}
+                  </p>
+                  <p className="text-[13px] text-slate-700 leading-relaxed pt-3 border-t border-slate-100">
+                    <strong className="text-[#07899a]">MERN Architecture Fix:</strong> {item.solution}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* =====================================================
+            CAPABILITIES DEEP-DIVE (GROWTH ROUND ADDITIVE)
+        ===================================================== */}
+
+        <section
+          aria-labelledby="mern-deep-dive-heading"
+          className="py-12 md:py-16 bg-white border-t border-slate-200"
+        >
+          <div className="max-w-[1260px] mx-auto px-5 sm:px-6">
+            <div className="max-w-[820px] mb-8">
+              <SectionLabel>Engineering Deep-Dive</SectionLabel>
+              <h2
+                id="mern-deep-dive-heading"
+                className="text-[#071923] text-[28px] sm:text-[33px] md:text-[39px] leading-[1.08] tracking-[-0.035em] font-semibold mt-3"
+              >
+                How Each Layer of Your MERN Platform Is Built
+              </h2>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-6">
+              {mernExpansionContent.capabilitiesDeepDive.map((cap) => (
+                <article
+                  key={cap.layer}
+                  className="rounded-2xl border border-slate-200 bg-[#fbfcfc] p-6"
+                >
+                  <h3 className="text-[#071923] text-[17px] font-bold mb-1.5">
+                    {cap.layer}
+                  </h3>
+                  <p className="text-[13px] text-[#07899a] font-semibold mb-4">
+                    {cap.summary}
+                  </p>
+                  <ul className="space-y-2.5 text-[13px] text-slate-700">
+                    {cap.details.map((d) => (
+                      <li key={d} className="flex items-start gap-2">
+                        <CheckCircle2 size={14} className="text-[#0796A8] shrink-0 mt-0.5" />
+                        <span>{d}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* =====================================================
+            AI / LLM + RAG DIFFERENTIATOR (GROWTH ROUND ADDITIVE)
+        ===================================================== */}
+
+        <section
+          aria-labelledby="mern-ai-diff-heading"
+          className="relative py-12 md:py-16 bg-[#061923] text-white overflow-hidden"
+        >
+          <div className="absolute inset-0 opacity-70" style={darkGrid} />
+          <div className="relative max-w-[1260px] mx-auto px-5 sm:px-6">
+            <div className="max-w-[820px] mb-8">
+              <SectionLabel light>{mernExpansionContent.aiDifferentiator.eyebrow}</SectionLabel>
+              <h2
+                id="mern-ai-diff-heading"
+                className="text-white text-[28px] sm:text-[33px] md:text-[38px] leading-[1.08] tracking-[-0.035em] font-semibold mt-3"
+              >
+                {mernExpansionContent.aiDifferentiator.title}
+              </h2>
+              <p className="text-slate-300 text-[14px] leading-6 mt-3">
+                {mernExpansionContent.aiDifferentiator.summary}
+              </p>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-5 mb-8">
+              {mernExpansionContent.aiDifferentiator.points.map((pt) => (
+                <article
+                  key={pt.title}
+                  className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6"
+                >
+                  <h3 className="text-white text-[15px] font-bold mb-2">{pt.title}</h3>
+                  <p className="text-slate-300 text-[13px] leading-6">{pt.desc}</p>
+                </article>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              {mernExpansionContent.aiDifferentiator.links.map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={scrollTop}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0796A8] hover:bg-[#1BBAC8] text-white text-xs font-bold transition"
+                >
+                  <span>{item.label}</span>
+                  <ArrowRight size={13} />
+                </Link>
               ))}
             </div>
           </div>

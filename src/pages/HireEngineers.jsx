@@ -185,8 +185,14 @@ export default function HireEngineers() {
     {
       title: "Full-Stack AI Engineers",
       desc: "Engineers integrating OpenAI, Claude, Gemini, RAG vector retrieval, and custom intelligent agent workflows.",
-      link: "/ai-integration-services",
+      link: "/hire-ai-developers",
       skills: ["OpenAI API", "Claude API", "RAG / Embeddings", "LangChain", "Vector DBs"],
+    },
+    {
+      title: "Dedicated SaaS Developers",
+      desc: "Full-stack product engineers building multi-tenant SaaS architectures, billing workflows, role permissions, and APIs.",
+      link: "/hire-saas-developers",
+      skills: ["Multi-Tenancy", "React / Next.js", "Node.js / MongoDB", "RBAC & Auth", "SaaS APIs"],
     },
     {
       title: "UI/UX & Product Designers",
@@ -197,7 +203,7 @@ export default function HireEngineers() {
     {
       title: "Mobile App Developers",
       desc: "Cross-platform mobile specialists building iOS and Android applications with React Native.",
-      link: "/mobile-apps",
+      link: "/hire-mobile-app-developers",
       skills: ["React Native", "iOS / Android", "Push Notifications", "Offline Sync"],
     },
     {
@@ -782,6 +788,9 @@ export default function HireEngineers() {
                             "React.js",
                             "Next.js",
                             "Node.js",
+                            "AI Developers",
+                            "SaaS Development",
+                            "Mobile Apps",
                             "AI Integration",
                             "UI/UX Design",
                           ].map((role) => (

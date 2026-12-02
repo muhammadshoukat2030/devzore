@@ -389,6 +389,96 @@ const AllServices = () => {
         "Built-in technical SEO 95+",
       ],
     },
+    {
+      icon: <MessageSquare size={21} />,
+      number: "22",
+      title: "AI Chatbot Development",
+      subtitle: "Conversational Agents · Tool Calling",
+      path: "/ai-chatbot-development",
+      filter: "AI",
+      desc:
+        "Custom website AI chatbots, WhatsApp assistants, and tool-calling agents powered by OpenAI, Claude, and Gemini with clean human handoffs.",
+      points: [
+        "OpenAI, Claude & Gemini agents",
+        "API tool-calling & CRM capture",
+        "Strict anti-hallucination guardrails",
+      ],
+    },
+    {
+      icon: <Layers size={21} />,
+      number: "23",
+      title: "AI RAG Integration",
+      subtitle: "Vector Search · Document Grounding",
+      path: "/ai-rag-integration",
+      filter: "AI",
+      desc:
+        "Retrieval-Augmented Generation pipelines connecting private PDFs, manuals, and MongoDB catalogs to LLMs with role permissions and citations.",
+      points: [
+        "Hybrid vector + keyword retrieval",
+        "Role-based access pre-filtering",
+        "Verifiable citation-backed replies",
+      ],
+    },
+    {
+      icon: <BrainCircuit size={21} />,
+      number: "24",
+      title: "AI Automation for Business",
+      subtitle: "Workflow Triage · Data Extraction",
+      path: "/ai-automation-for-business",
+      filter: "AI",
+      desc:
+        "Custom operational AI automation for ticket routing, document extraction, automated management digests, and human-approved follow-up queues.",
+      points: [
+        "Structured JSON schema validation",
+        "ERP & WhatsApp workflow triggers",
+        "Human approval & audit queues",
+      ],
+    },
+    {
+      icon: <ShoppingCart size={21} />,
+      number: "25",
+      title: "POS Billing Software",
+      subtitle: "Counter Invoicing · Thermal Print",
+      path: "/pos-billing-software",
+      filter: "Web",
+      desc:
+        "Custom retail and factory counter POS billing synced live with multi-warehouse stock, barcode scanners, 80mm thermal receipts, and dealer credit.",
+      points: [
+        "Fast barcode counter invoicing",
+        "80mm thermal & A4 receipt layouts",
+        "Live stock & dealer khata sync",
+      ],
+    },
+    {
+      icon: <UtensilsCrossed size={21} />,
+      number: "26",
+      title: "Restaurant Management System",
+      subtitle: "KDS Routing · Direct Ordering",
+      path: "/restaurant-management-system",
+      filter: "Web",
+      desc:
+        "Unified hospitality software combining digital menus, complex meal modifiers, real-time Kitchen Display Systems (KDS), and counter billing.",
+      points: [
+        "Commission-free direct ordering",
+        "Live Kitchen Display (KDS) queues",
+        "Modifiers, dine-in & delivery POS",
+      ],
+    },
+    {
+      icon: <Truck size={21} />,
+      number: "27",
+      title: "Fleet Management System",
+      subtitle: "Route Manifests · Load Audits",
+      path: "/fleet-management-system",
+      filter: "Web",
+      desc:
+        "Wholesale distribution fleet ERP managing morning vehicle loading sheets, territory routes, physical return audits, and vehicle expenses.",
+      points: [
+        "Morning load & gate pass sheets",
+        "Return stock & damage reconciliation",
+        "Fuel, maintenance & credit ledgers",
+      ],
+    },
   ];
 
   // PROCESS
@@ -1402,7 +1492,44 @@ ${formData.message}`
         </section>
 
         {/* INDUSTRIES WE SERVE */}
-        <IndustriesWeServe isLight={true} />
+        <IndustriesWeServe isLight={true} linkToIndustryPages={true} />
+
+        {/* ARCHITECTURE & BUYING COMPARISON GUIDES */}
+        <section className="py-10 bg-white border-t border-slate-200 text-[#071923]">
+          <div className="max-w-[1260px] mx-auto px-5 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-[#0796A8] mb-1">
+                Technical Evaluation Guides
+              </p>
+              <h2 className="text-xl sm:text-2xl font-bold text-[#071923]">
+                Compare Architectures & Build Decisions
+              </h2>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                to="/custom-software-vs-off-the-shelf"
+                onClick={scrollTop}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-slate-200 bg-[#f8fbfc] hover:border-[#0796A8] text-xs font-bold text-[#071923] transition"
+              >
+                Custom vs Off-the-Shelf <ArrowRight size={12} className="text-[#0796A8]" />
+              </Link>
+              <Link
+                to="/mern-vs-mean-vs-lamp"
+                onClick={scrollTop}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-slate-200 bg-[#f8fbfc] hover:border-[#0796A8] text-xs font-bold text-[#071923] transition"
+              >
+                MERN vs MEAN vs LAMP <ArrowRight size={12} className="text-[#0796A8]" />
+              </Link>
+              <Link
+                to="/build-vs-buy-saas"
+                onClick={scrollTop}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-slate-200 bg-[#f8fbfc] hover:border-[#0796A8] text-xs font-bold text-[#071923] transition"
+              >
+                Build vs Buy SaaS <ArrowRight size={12} className="text-[#0796A8]" />
+              </Link>
+            </div>
+          </div>
+        </section>
 
         {/* PROJECT ENQUIRY */}
 
@@ -1560,6 +1687,9 @@ ${formData.message}`
                     >
                       <option>Generative AI Development</option>
                       <option>AI Integration & LLM Services</option>
+                      <option>AI Chatbot Development</option>
+                      <option>AI RAG Integration</option>
+                      <option>AI Automation for Business</option>
                       <option>Custom Web Development</option>
                       <option>Mobile App Development</option>
                       <option>E-Commerce Development</option>
@@ -1568,10 +1698,13 @@ ${formData.message}`
                       <option>Next.js Development</option>
                       <option>SaaS Product Development</option>
                       <option>Inventory Management Systems</option>
+                      <option>POS Billing Software</option>
                       <option>Distribution Management Systems</option>
+                      <option>Fleet Management System</option>
                       <option>Installment Management Software</option>
                       <option>Tour & Safari Booking Systems</option>
                       <option>Online Food Ordering Systems</option>
+                      <option>Restaurant Management System</option>
                       <option>UI/UX Design</option>
                       <option>Startup MVP Development</option>
                       <option>Cloud & Deployment</option>

@@ -420,6 +420,16 @@ export default function ProjectDetail() {
                     <FiArrowRight className="w-4 h-4" />
                   </Link>
 
+                  {project.secondaryServiceSlug && project.secondaryServiceName && (
+                    <Link
+                      to={project.secondaryServiceSlug}
+                      className="w-full inline-flex items-center justify-between px-5 py-3 rounded-xl border border-[#0796A8]/35 bg-[#f4fbfc] hover:bg-[#e8f7f9] text-[#071923] font-bold text-xs sm:text-sm transition"
+                    >
+                      <span>Explore {project.secondaryServiceName}</span>
+                      <FiArrowRight className="w-4 h-4 text-[#0796A8]" />
+                    </Link>
+                  )}
+
                   <a
                     href={whatsappUrl}
                     target="_blank"

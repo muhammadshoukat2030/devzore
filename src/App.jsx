@@ -80,6 +80,12 @@ const FoodOrderingSystem = lazy(() => import("./pages/FoodOrderingSystem"));
 const NextjsDevelopment = lazy(() => import("./pages/NextjsDevelopment"));
 const QatarSoftwareDevelopment = lazy(() => import("./pages/QatarSoftwareDevelopment"));
 const TaekwondoAcademyManagementSystem = lazy(() => import("./pages/TaekwondoAcademyManagementSystem"));
+const AiChatbotDevelopment = lazy(() => import("./pages/AiChatbotDevelopment"));
+const AiRagIntegration = lazy(() => import("./pages/AiRagIntegration"));
+const AiAutomationForBusiness = lazy(() => import("./pages/AiAutomationForBusiness"));
+const PosBillingSoftware = lazy(() => import("./pages/PosBillingSoftware"));
+const RestaurantManagementSystem = lazy(() => import("./pages/RestaurantManagementSystem"));
+const FleetManagementSystem = lazy(() => import("./pages/FleetManagementSystem"));
 
 // ======================================================
 // PROJECT & CASE STUDY PAGES - LAZY LOADING
@@ -106,6 +112,9 @@ const CustomSoftwareSolutions = lazy(() => import("./pages/CustomSoftwareSolutio
 const DevelopmentGuides = lazy(() => import("./pages/DevelopmentGuides"));
 const FAQs = lazy(() => import("./pages/FAQs"));
 const Resources = lazy(() => import("./pages/Resources"));
+const CustomSoftwareVsOffTheShelf = lazy(() => import("./pages/CustomSoftwareVsOffTheShelf"));
+const MernVsMeanVsLamp = lazy(() => import("./pages/MernVsMeanVsLamp"));
+const BuildVsBuySaas = lazy(() => import("./pages/BuildVsBuySaas"));
 
 // ======================================================
 // COMPANY PAGES - LAZY LOADING
@@ -114,6 +123,12 @@ const Resources = lazy(() => import("./pages/Resources"));
 const OurProcess = lazy(() => import("./pages/OurProcess"));
 const Technologies = lazy(() => import("./pages/Technologies"));
 const Industries = lazy(() => import("./pages/Industries"));
+const IndustryManufacturingRetail = lazy(() => import("./pages/IndustryManufacturingRetail"));
+const IndustryFoodBeverageDistribution = lazy(() => import("./pages/IndustryFoodBeverageDistribution"));
+const IndustryTourismHospitality = lazy(() => import("./pages/IndustryTourismHospitality"));
+const IndustryFinanceInstallmentSales = lazy(() => import("./pages/IndustryFinanceInstallmentSales"));
+const IndustryHealthcareDental = lazy(() => import("./pages/IndustryHealthcareDental"));
+const IndustrySportsAcademies = lazy(() => import("./pages/IndustrySportsAcademies"));
 const Careers = lazy(() => import("./pages/Careers"));
 const JobDetail = lazy(() => import("./pages/JobDetail"));
 const HireEngineers = lazy(() => import("./pages/HireEngineers"));
@@ -121,6 +136,9 @@ const HireMernDevelopers = lazy(() => import("./pages/HireMernDevelopers"));
 const HireReactDevelopers = lazy(() => import("./pages/HireReactDevelopers"));
 const HireNextjsDevelopers = lazy(() => import("./pages/HireNextjsDevelopers"));
 const HireNodejsDevelopers = lazy(() => import("./pages/HireNodejsDevelopers"));
+const HireAiDevelopers = lazy(() => import("./pages/HireAiDevelopers"));
+const HireSaasDevelopers = lazy(() => import("./pages/HireSaasDevelopers"));
+const HireMobileAppDevelopers = lazy(() => import("./pages/HireMobileAppDevelopers"));
 
 // ======================================================
 // LEGAL PAGES - LAZY LOADING
@@ -689,6 +707,132 @@ const seoData = {
     keywords:
       "hire nodejs developers, hire node js backend developer, dedicated node engineers, remote backend developer, hire express js developer",
   },
+  "/hire-ai-developers": {
+    title: "Hire AI Developers | Dedicated LLM Engineers | DevZore",
+    description:
+      "Hire dedicated AI developers from DevZore for LLM integration, RAG pipelines, AI chatbots, and OpenAI, Claude, or Gemini APIs. Discuss your project today.",
+    keywords:
+      "hire AI developers, hire LLM engineers, hire RAG developers, hire OpenAI developers, dedicated AI software engineers",
+  },
+  "/hire-saas-developers": {
+    title: "Hire SaaS Developers | Multi-Tenant Engineers | DevZore",
+    description:
+      "Hire dedicated SaaS developers from DevZore for multi-tenant architecture, subscription billing, user dashboards, and APIs. Get a free consultation today.",
+    keywords:
+      "hire SaaS developers, multi-tenant SaaS engineers, hire React Node SaaS developers, dedicated SaaS software developers",
+  },
+  "/hire-mobile-app-developers": {
+    title: "Hire Mobile App Developers | iOS & Android | DevZore",
+    description:
+      "Hire dedicated mobile app developers from DevZore for cross-platform iOS and Android apps with React Native and backend APIs. Discuss your requirements.",
+    keywords:
+      "hire mobile app developers, hire React Native developers, dedicated iOS Android developers, cross-platform mobile engineers",
+  },
+  "/ai-chatbot-development": {
+    title: "AI Chatbot Development | Business AI Agents | DevZore",
+    description:
+      "Custom AI chatbot development and autonomous AI agents for business websites, customer support, and internal workflows using OpenAI, Claude, and Gemini.",
+    keywords:
+      "AI chatbot development, custom business AI chatbot, autonomous AI agents, WhatsApp AI assistant, OpenAI Claude Gemini agent",
+  },
+  "/ai-rag-integration": {
+    title: "AI RAG Integration | Document Search & LLMs | DevZore",
+    description:
+      "Custom AI RAG integration connecting company documents and databases to LLMs for accurate private search, grounded answers, and controlled data access.",
+    keywords:
+      "AI RAG integration, Retrieval Augmented Generation, private document search AI, vector database LLM integration",
+  },
+  "/ai-automation-for-business": {
+    title: "AI Automation for Business | Custom Workflows | DevZore",
+    description:
+      "Custom AI automation for business workflows including support routing, document data entry, automated reporting, and follow-ups built for your systems.",
+    keywords:
+      "AI automation for business, custom AI workflow automation, document extraction AI, business process AI automation",
+  },
+  "/pos-billing-software": {
+    title: "POS Billing Software | Retail & Manufacturing | DevZore",
+    description:
+      "Custom POS billing software for retail stores and manufacturers with counter invoicing, thermal receipts, barcode checkout, and dealer credit ledgers.",
+    keywords:
+      "POS billing software, custom POS system, counter invoicing software, thermal receipt POS, retail inventory billing",
+  },
+  "/restaurant-management-system": {
+    title: "Restaurant Management System | KDS & Ordering | DevZore",
+    description:
+      "Custom restaurant management system with digital menus, meal modifiers, kitchen display queues, counter billing, and direct commission-free food ordering.",
+    keywords:
+      "restaurant management system, custom restaurant POS KDS, kitchen display system, commission-free restaurant ordering",
+  },
+  "/fleet-management-system": {
+    title: "Fleet Management System | Route Distribution | DevZore",
+    description:
+      "Custom fleet management system for wholesale distributors covering daily route manifests, vehicle loading, return stock audits, and logistics expenses.",
+    keywords:
+      "fleet management system, distribution fleet software, route manifest ERP, return stock audit, wholesale logistics software",
+  },
+  "/industries/manufacturing-retail": {
+    title: "Manufacturing & Retail Software Engineering | DevZore",
+    description:
+      "Custom software for manufacturing and retail businesses covering multi-warehouse inventory, formula cataloging, POS billing, and e-commerce storefronts.",
+    keywords:
+      "manufacturing software development, retail ERP development, multi-warehouse inventory POS, custom commerce",
+  },
+  "/industries/food-beverage-distribution": {
+    title: "Food, Beverage & Distribution Software Systems | DevZore",
+    description:
+      "Custom software for food, beverage, and wholesale distribution including direct food ordering, kitchen displays, route dispatching, and cold-chain ERP.",
+    keywords:
+      "food and beverage software, wholesale distribution ERP, restaurant KDS ordering, cold-chain route dispatch",
+  },
+  "/industries/tourism-hospitality": {
+    title: "Tourism & Hospitality Booking Software Systems | DevZore",
+    description:
+      "Custom tourism and hospitality software featuring desert safari and excursion booking portals, live calendars, WhatsApp reservations, and technical SEO.",
+    keywords:
+      "tourism software development, safari booking portal, tour operator reservation system, hospitality booking web",
+  },
+  "/industries/finance-installment-sales": {
+    title: "Finance & Installment Sales Software Systems | DevZore",
+    description:
+      "Custom finance and installment sales software featuring borrower KYC, dynamic EMI schedules, multi-investor equity ledgers, and overdue recovery queues.",
+    keywords:
+      "installment sales software, EMI ledger software, consumer finance software, multi-investor credit ERP",
+  },
+  "/industries/healthcare-dental": {
+    title: "Healthcare & Dental Clinic Web Development | DevZore",
+    description:
+      "Custom web platforms for healthcare and dental clinics featuring online appointment booking, treatment catalogs, dentist profiles, and mobile patient UX.",
+    keywords:
+      "healthcare web development, dental clinic website, patient appointment booking portal, clinic digital UX",
+  },
+  "/industries/sports-academies": {
+    title: "Sports & Martial Arts Academy ERP Software | DevZore",
+    description:
+      "Custom software for martial arts and sports academies featuring biometric attendance, bilingual admissions, fee arrears ledgers, and belt certificates.",
+    keywords:
+      "sports academy management software, taekwondo academy ERP, martial arts billing attendance software, belt certificate generator",
+  },
+  "/custom-software-vs-off-the-shelf": {
+    title: "Custom Software vs Off-the-Shelf Comparison | DevZore",
+    description:
+      "Balanced guide comparing custom software vs off-the-shelf tools. Learn when each option wins, total-fit factors, ownership tradeoffs, and how to decide.",
+    keywords:
+      "custom software vs off-the-shelf, bespoke software vs packaged software, software build decision guide",
+  },
+  "/mern-vs-mean-vs-lamp": {
+    title: "MERN vs MEAN vs LAMP Stack Comparison Guide | DevZore",
+    description:
+      "Technical comparison of MERN vs MEAN vs LAMP stacks for CTOs and product buyers. Compare architecture, databases, frontend ecosystems, and ideal fits.",
+    keywords:
+      "MERN vs MEAN vs LAMP, MERN vs LAMP, tech stack comparison, CTO architecture guide",
+  },
+  "/build-vs-buy-saas": {
+    title: "Build vs Buy SaaS: Decision Guide for Teams | DevZore",
+    description:
+      "Honest build vs buy SaaS comparison for founders and operational teams. Evaluate workflow fit, source code ownership, integration control, and tradeoffs.",
+    keywords:
+      "build vs buy SaaS, custom platform vs SaaS subscription, SaaS ownership tradeoff guide",
+  },
 };
 
 // ======================================================
@@ -1197,6 +1341,36 @@ function AppContent() {
               element={<TaekwondoAcademyManagementSystem />}
             />
 
+            <Route
+              path="/ai-chatbot-development"
+              element={<AiChatbotDevelopment />}
+            />
+
+            <Route
+              path="/ai-rag-integration"
+              element={<AiRagIntegration />}
+            />
+
+            <Route
+              path="/ai-automation-for-business"
+              element={<AiAutomationForBusiness />}
+            />
+
+            <Route
+              path="/pos-billing-software"
+              element={<PosBillingSoftware />}
+            />
+
+            <Route
+              path="/restaurant-management-system"
+              element={<RestaurantManagementSystem />}
+            />
+
+            <Route
+              path="/fleet-management-system"
+              element={<FleetManagementSystem />}
+            />
+
             {/* ============================================
                 SOLUTIONS
                 ============================================ */}
@@ -1250,6 +1424,21 @@ function AppContent() {
               element={<Resources />}
             />
 
+            <Route
+              path="/custom-software-vs-off-the-shelf"
+              element={<CustomSoftwareVsOffTheShelf />}
+            />
+
+            <Route
+              path="/mern-vs-mean-vs-lamp"
+              element={<MernVsMeanVsLamp />}
+            />
+
+            <Route
+              path="/build-vs-buy-saas"
+              element={<BuildVsBuySaas />}
+            />
+
             {/* ============================================
                 COMPANY
                 ============================================ */}
@@ -1267,6 +1456,36 @@ function AppContent() {
             <Route
               path="/industries"
               element={<Industries />}
+            />
+
+            <Route
+              path="/industries/manufacturing-retail"
+              element={<IndustryManufacturingRetail />}
+            />
+
+            <Route
+              path="/industries/food-beverage-distribution"
+              element={<IndustryFoodBeverageDistribution />}
+            />
+
+            <Route
+              path="/industries/tourism-hospitality"
+              element={<IndustryTourismHospitality />}
+            />
+
+            <Route
+              path="/industries/finance-installment-sales"
+              element={<IndustryFinanceInstallmentSales />}
+            />
+
+            <Route
+              path="/industries/healthcare-dental"
+              element={<IndustryHealthcareDental />}
+            />
+
+            <Route
+              path="/industries/sports-academies"
+              element={<IndustrySportsAcademies />}
             />
 
             <Route
@@ -1302,6 +1521,21 @@ function AppContent() {
             <Route
               path="/hire-nodejs-developers"
               element={<HireNodejsDevelopers />}
+            />
+
+            <Route
+              path="/hire-ai-developers"
+              element={<HireAiDevelopers />}
+            />
+
+            <Route
+              path="/hire-saas-developers"
+              element={<HireSaasDevelopers />}
+            />
+
+            <Route
+              path="/hire-mobile-app-developers"
+              element={<HireMobileAppDevelopers />}
             />
 
             {/* ============================================

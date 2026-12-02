@@ -27,6 +27,7 @@ const industries = [
       name: "Taekwondo Academy Management",
       path: "/taekwondo-academy-management-system",
     },
+    industryPagePath: "/industries/sports-academies",
   },
   {
     id: "manufacturing-retail",
@@ -46,6 +47,7 @@ const industries = [
       name: "E-Commerce Platforms",
       path: "/ecommerce",
     },
+    industryPagePath: "/industries/manufacturing-retail",
   },
   {
     id: "food-beverage-distribution",
@@ -65,6 +67,7 @@ const industries = [
       name: "Online Food Ordering System",
       path: "/food-ordering-system",
     },
+    industryPagePath: "/industries/food-beverage-distribution",
   },
   {
     id: "tourism-hospitality",
@@ -80,6 +83,7 @@ const industries = [
       name: "Tour & Safari Booking System",
       path: "/tour-booking-system",
     },
+    industryPagePath: "/industries/tourism-hospitality",
   },
   {
     id: "finance-installment-sales",
@@ -94,6 +98,7 @@ const industries = [
       name: "Financial & Installment Software",
       path: "/installment-management-software",
     },
+    industryPagePath: "/industries/finance-installment-sales",
   },
   {
     id: "healthcare-dental-care",
@@ -108,10 +113,11 @@ const industries = [
       name: "Healthcare Web Development",
       path: "/web-development",
     },
+    industryPagePath: "/industries/healthcare-dental",
   },
 ];
 
-const IndustriesWeServe = ({ isLight = false }) => {
+const IndustriesWeServe = ({ isLight = false, linkToIndustryPages = false }) => {
   const scrollTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -257,6 +263,16 @@ const IndustriesWeServe = ({ isLight = false }) => {
                       } transition block mt-1`}
                     >
                       <span className="truncate">{ind.extraServiceLink.name}</span>
+                      <ArrowRight size={11} className="shrink-0" />
+                    </Link>
+                  )}
+                  {linkToIndustryPages && ind.industryPagePath && (
+                    <Link
+                      to={ind.industryPagePath}
+                      onClick={scrollTop}
+                      className="inline-flex items-center gap-1 text-[13px] font-bold text-[#0796A8] hover:underline transition block mt-2"
+                    >
+                      <span className="truncate">Explore {ind.title} Sector</span>
                       <ArrowRight size={11} className="shrink-0" />
                     </Link>
                   )}

@@ -4,6 +4,12 @@ import { fileURLToPath } from "node:url";
 import { announcement } from "../src/data/announcement.js";
 import { clients } from "../src/data/clients.js";
 import { team } from "../src/data/team.js";
+import { mernExpansionContent } from "../src/data/mernExpansionContent.js";
+import { growthHirePages } from "../src/data/growthHirePages.js";
+import { growthAiPages } from "../src/data/growthAiPages.js";
+import { growthNichePages } from "../src/data/growthNichePages.js";
+import { growthIndustryPages } from "../src/data/growthIndustryPages.js";
+import { growthComparisonPages } from "../src/data/growthComparisonPages.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -120,6 +126,8 @@ const projectsData = [
     category: "Management Systems",
     serviceSlug: "/mern-stack-development",
     serviceName: "MERN Stack Development",
+    secondaryServiceSlug: "/pos-billing-software",
+    secondaryServiceName: "POS Billing Software",
     challenges: [
       "Manual paper registers caused frequent stock discrepancies between central warehouse lots and front-counter retail shelves.",
       "Counter checkout queues slowed down significantly during peak hours due to handwritten paper bills and manual calculations.",
@@ -163,6 +171,8 @@ const projectsData = [
     category: "E-Commerce",
     serviceSlug: "/ecommerce",
     serviceName: "E-Commerce Development",
+    secondaryServiceSlug: "/restaurant-management-system",
+    secondaryServiceName: "Restaurant Management System",
     challenges: [
       "Third-party food delivery aggregators charged hefty commission fees that severely degraded restaurant profit margins.",
       "Taking customer orders over phone calls led to frequent order errors, address misunderstandings, and delayed kitchen preparation.",
@@ -292,6 +302,8 @@ const projectsData = [
     category: "Management Systems",
     serviceSlug: "/mern-stack-development",
     serviceName: "MERN Stack Development",
+    secondaryServiceSlug: "/fleet-management-system",
+    secondaryServiceName: "Fleet Management System",
     challenges: [
       "Severe stock shrinkage and temperature-loss risks due to manual paper tracking of frozen ice cream batches leaving the central cold storage.",
       "Evening route reconciliation chaos: reconciling vehicle dispatch stock against unsold returns and cash collected by salesmen took hours daily.",
@@ -552,41 +564,59 @@ const staticPages = {
     h1: "Software Development Services & Engineering Capabilities",
     content: `
       <section style="padding: 40px 20px; max-width: 1200px; margin: 0 auto;">
-        <h2>20 Specialized Software Engineering Services</h2>
-        <p>DevZore provides 20 end-to-end software development services tailored for startups and scaling businesses:</p>
+        <h2>21 Specialized Software Engineering Services & Dedicated Capabilities</h2>
+        <p>DevZore provides 21 Core Services plus dedicated AI, SaaS, POS, hospitality, and fleet management capabilities tailored for startups and scaling businesses:</p>
         <ol>
-          <li>Generative AI Development</li>
-          <li>AI Integration & LLM Services</li>
-          <li>Custom Web Development</li>
-          <li>Next.js Development</li>
-          <li>Mobile App Development (iOS & Android)</li>
-          <li>E-Commerce Platform Development</li>
-          <li>Backend & REST API Development</li>
-          <li>MERN Stack Development</li>
-          <li>SaaS Product Development</li>
-          <li>React Development</li>
-          <li>Custom Software Solutions</li>
-          <li>Management Systems</li>
-          <li>Inventory Management Systems</li>
-          <li>Distribution Management Systems (DMS)</li>
-          <li>Installment Management Software</li>
-          <li>Tour & Safari Booking Systems</li>
-          <li>Online Food Ordering Systems</li>
-          <li>Startup MVP Development</li>
-          <li>Cloud & Deployment Services</li>
-          <li>SEO Services & Search Visibility</li>
+          <li><a href="/generative-ai-development">Generative AI Development</a></li>
+          <li><a href="/ai-integration-services">AI Integration & LLM Services</a></li>
+          <li><a href="/web-development">Custom Web Development</a></li>
+          <li><a href="/nextjs-development">Next.js Development</a></li>
+          <li><a href="/mobile-apps">Mobile App Development (iOS & Android)</a></li>
+          <li><a href="/ecommerce">E-Commerce Platform Development</a></li>
+          <li><a href="/backend-api">Backend & REST API Development</a></li>
+          <li><a href="/mern-stack-development">MERN Stack Development</a></li>
+          <li><a href="/saas-product-development">SaaS Product Development</a></li>
+          <li><a href="/reactdevelopment">React Development</a></li>
+          <li><a href="/ui-ux-design">UI/UX & Product Design</a></li>
+          <li><a href="/custom-software-solutions">Custom Software Solutions</a></li>
+          <li><a href="/management-systems">Management Systems</a></li>
+          <li><a href="/inventory-management-system">Inventory Management Systems</a></li>
+          <li><a href="/distribution-management-system">Distribution Management Systems (DMS)</a></li>
+          <li><a href="/installment-management-software">Installment Management Software</a></li>
+          <li><a href="/tour-booking-system">Tour & Safari Booking Systems</a></li>
+          <li><a href="/food-ordering-system">Online Food Ordering Systems</a></li>
+          <li><a href="/taekwondo-academy-management-system">Taekwondo Academy Management System</a></li>
+          <li><a href="/startup-mvp">Startup MVP Development</a></li>
+          <li><a href="/maintenance">Maintenance & Post-Launch Support</a></li>
         </ol>
+
+        <h3>Specialized AI, Billing, Hospitality & Fleet Solutions</h3>
+        <ul>
+          <li><a href="/ai-chatbot-development">AI Chatbot Development</a> — Conversational agents & tool-calling assistants</li>
+          <li><a href="/ai-rag-integration">AI RAG Integration</a> — Hybrid vector document search & grounded LLMs</li>
+          <li><a href="/ai-automation-for-business">AI Automation for Business</a> — Structured operational workflow automation</li>
+          <li><a href="/pos-billing-software">POS Billing Software</a> — High-speed retail & factory counter invoicing</li>
+          <li><a href="/restaurant-management-system">Restaurant Management System</a> — KDS ticket routing & commission-free ordering</li>
+          <li><a href="/fleet-management-system">Fleet Management System</a> — Daily route manifests, vehicle loading & return audits</li>
+        </ul>
+
+        <h3>Architecture & Decision Comparison Guides</h3>
+        <ul>
+          <li><a href="/custom-software-vs-off-the-shelf">Custom Software vs Off-the-Shelf Software</a></li>
+          <li><a href="/mern-vs-mean-vs-lamp">MERN vs MEAN vs LAMP Stack Comparison</a></li>
+          <li><a href="/build-vs-buy-saas">Build vs Buy SaaS Decision Guide</a></li>
+        </ul>
 
         <div style="margin-top: 40px; padding-top: 30px; border-top: 1px solid rgba(255,255,255,0.08);">
           <h3>Industries We Serve</h3>
           <p>We build production-grade software engineered for specific sectors with verified client systems:</p>
           <ul>
-            <li><strong>Martial Arts & Sports Academies:</strong> Academy management ERPs, biometric attendance, dual-part perforated receipts, PTF certificates. Proof: <a href="/projects/taekwondo-academy-management">Al Murtaza Taekwondo Academy</a> | <a href="/taekwondo-academy-management-system">Taekwondo Academy Management System</a></li>
-            <li><strong>Manufacturing & Retail:</strong> Inventory control, formula cataloging, POS counter billing. Proof: <a href="/projects/weldon-paints">Weldon Paints</a> | <a href="/inventory-management-system">Inventory Management System</a></li>
-            <li><strong>Food, Beverage & Distribution:</strong> Digital food ordering, Kitchen Display Systems, route dispatching. Proof: <a href="/projects/sarab-express">Sarab Express</a> & <a href="/projects/frostyops">FrostyOps</a> | <a href="/food-ordering-system">Food Ordering System</a> & <a href="/distribution-management-system">Distribution Management System</a></li>
-            <li><strong>Tourism & Hospitality:</strong> Safari booking engines, slot availability, multi-currency checkout. Proof: <a href="/projects/desert-safari-qatar">Desert Safari Qatar</a> & <a href="/projects/gulf-dunes-tourism">Gulf Dunes Tourism</a> | <a href="/tour-booking-system">Tour & Safari Booking System</a></li>
-            <li><strong>Finance & Installment Sales:</strong> Consumer credit underwriting, dynamic EMI repayment schedules, recovery ledgers. Proof: <a href="/installment-management-software">Financial & Installment Software</a></li>
-            <li><strong>Healthcare & Dental Practice:</strong> Clinical patient portals, treatment showcases, online appointments. Proof: <a href="/projects/prime-dental">Prime Dental</a> | <a href="/web-development">Healthcare Web Development</a></li>
+            <li><strong>Martial Arts & Sports Academies:</strong> Academy management ERPs, biometric attendance, dual-part perforated receipts, PTF certificates. Proof: <a href="/projects/taekwondo-academy-management">Al Murtaza Taekwondo Academy</a> | <a href="/taekwondo-academy-management-system">Taekwondo Academy Management System</a> | <a href="/industries/sports-academies">Sports Academies Sector</a></li>
+            <li><strong>Manufacturing & Retail:</strong> Inventory control, formula cataloging, POS counter billing. Proof: <a href="/projects/weldon-paints">Weldon Paints</a> | <a href="/inventory-management-system">Inventory Management System</a> | <a href="/industries/manufacturing-retail">Manufacturing & Retail Sector</a></li>
+            <li><strong>Food, Beverage & Distribution:</strong> Digital food ordering, Kitchen Display Systems, route dispatching. Proof: <a href="/projects/sarab-express">Sarab Express</a> & <a href="/projects/frostyops">FrostyOps</a> | <a href="/food-ordering-system">Food Ordering System</a> & <a href="/distribution-management-system">Distribution Management System</a> | <a href="/industries/food-beverage-distribution">Food & Distribution Sector</a></li>
+            <li><strong>Tourism & Hospitality:</strong> Safari booking engines, slot availability, excursion portals. Proof: <a href="/projects/desert-safari-qatar">Desert Safari Qatar</a> & <a href="/projects/gulf-dunes-tourism">Gulf Dunes Tourism</a> | <a href="/tour-booking-system">Tour & Safari Booking System</a> | <a href="/industries/tourism-hospitality">Tourism & Hospitality Sector</a></li>
+            <li><strong>Finance & Installment Sales:</strong> Consumer credit underwriting, dynamic EMI repayment schedules, recovery ledgers. Proof: <a href="/installment-management-software">Financial & Installment Software</a> | <a href="/industries/finance-installment-sales">Finance & Installment Sector</a></li>
+            <li><strong>Healthcare & Dental Practice:</strong> Clinical patient portals, treatment showcases, online appointments. Proof: <a href="/projects/prime-dental">Prime Dental</a> | <a href="/web-development">Healthcare Web Development</a> | <a href="/industries/healthcare-dental">Healthcare & Dental Sector</a></li>
           </ul>
         </div>
       </section>
@@ -604,12 +634,52 @@ const staticPages = {
           <h3>What is MERN stack development and who is it for?</h3>
           <p>MERN stack development is full-stack software engineering using MongoDB, Express.js, React, and Node.js with unified JavaScript across frontend and backend. It is ideal for startups building MVPs, SaaS founders launching subscription platforms, and businesses requiring custom management systems, real-time dashboards, and secure REST APIs without fragmented technology overhead.</p>
         </div>
+
+        <h2>${mernExpansionContent.outcomeHeadline}</h2>
+        ${mernExpansionContent.approachParagraphs.map((p) => `<p>${p}</p>`).join("\n")}
+
+        <h3>Core MERN Engineering Deliverables</h3>
+        <ul>
+          ${mernExpansionContent.whatWeBuildList.map((w) => `<li><strong>${w.title}:</strong> ${w.desc}</li>`).join("\n")}
+        </ul>
+
+        <h3>MERN Operational Use Cases</h3>
+        <ul>
+          ${mernExpansionContent.useCases.map((u) => `<li>${u}</li>`).join("\n")}
+        </ul>
+
+        <h3>Operational Challenges Solved With MERN</h3>
+        ${mernExpansionContent.keyChallenges.map((c) => `<div><h4>${c.title}</h4><p><strong>Challenge:</strong> ${c.pain}</p><p><strong>Engineering Solution:</strong> ${c.solution}</p></div>`).join("\n")}
+
+        <h3>Who Partners With DevZore for MERN Engineering</h3>
+        <ul>
+          ${mernExpansionContent.whoUsesThis.map((w) => `<li><strong>${w.role}:</strong> ${w.desc}</li>`).join("\n")}
+        </ul>
+
+        <h3>Capabilities Deep-Dive Across the Stack</h3>
+        ${mernExpansionContent.capabilitiesDeepDive.map((d) => `<div><h4>${d.layer}</h4><p>${d.summary}</p><ul>${d.details.map((it) => `<li>${it}</li>`).join("\n")}</ul></div>`).join("\n")}
+
+        <h3>Structured Delivery Process</h3>
+        <ol>
+          ${mernExpansionContent.processSteps.map((s) => `<li><strong>${s.title}:</strong> ${s.desc}</li>`).join("\n")}
+        </ol>
+
+        <h3>${mernExpansionContent.aiDifferentiator.title}</h3>
+        <p>${mernExpansionContent.aiDifferentiator.summary}</p>
+        <ul>
+          ${mernExpansionContent.aiDifferentiator.points.map((pt) => `<li><strong>${pt.title}:</strong> ${pt.desc}</li>`).join("\n")}
+        </ul>
+        <p>Connected AI & Architecture Guides: <a href="/ai-integration-services">AI Integration & LLM Services</a> | <a href="/ai-rag-integration">AI RAG Integration</a> | <a href="/ai-chatbot-development">AI Chatbot Development</a> | <a href="/mern-vs-mean-vs-lamp">MERN vs MEAN vs LAMP</a> | <a href="/hire-mern-stack-developers">Hire MERN Stack Developers</a></p>
+
         <h3>Verified Real MERN Projects</h3>
         <ul>
-          <li><strong>Weldon Paints:</strong> Custom inventory and business management system.</li>
-          <li><strong>FrostyOps:</strong> Ice cream distribution, multi-route logistics, and invoice accounting ERP.</li>
-          <li><strong>Installment Management:</strong> Customer ledger, installment schedule generator, and investor capital management system.</li>
+          <li><a href="/projects/weldon-paints"><strong>Weldon Paints Case Study:</strong></a> Custom inventory and business management system.</li>
+          <li><a href="/projects/frostyops"><strong>FrostyOps Case Study:</strong></a> Wholesale distribution, multi-route logistics, and invoice accounting ERP.</li>
+          <li><a href="/projects/installment-management"><strong>Installment Management Case Study:</strong></a> Customer ledger, installment schedule generator, and investor capital management system.</li>
         </ul>
+
+        <h3>Frequently Asked MERN Questions</h3>
+        ${mernExpansionContent.faqs.map((f) => `<div><h4>${f.q}</h4><p>${f.a}</p></div>`).join("\n")}
       </section>
     `,
   },
@@ -713,6 +783,9 @@ const staticPages = {
         <h3>Related Services & Practical Guides</h3>
         <ul>
           <li><a href="/ai-integration-services">AI Integration & LLM Services</a> for existing production software.</li>
+          <li><a href="/ai-chatbot-development">AI Chatbot Development</a> for website assistants & tool-calling agents.</li>
+          <li><a href="/ai-rag-integration">AI RAG Integration</a> for hybrid vector document search & grounded answers.</li>
+          <li><a href="/ai-automation-for-business">AI Automation for Business</a> for operational workflow & routing pipelines.</li>
           <li><a href="/blog/generative-ai-for-business-guide">Generative AI for Business: The Practical 2026 Guide</a></li>
           <li><a href="/blog/ai-agents-vs-ai-chatbots-business-guide">AI Agents vs AI Chatbots: Which Does Your Business Need?</a></li>
           <li><a href="/blog/ai-chatbot-development-business-websites">AI Chatbot Development for Business Websites</a></li>
@@ -991,14 +1064,17 @@ const staticPages = {
     content: `
       <section style="padding: 40px 20px; max-width: 1200px; margin: 0 auto;">
         <h2>Active Software Systems Engineered for Real Clients</h2>
-        <p>DevZore engineers mission-critical software systems across industries. Inspect 6 selected case studies from 180+ delivered projects across Pakistan, Qatar, and remote delivery worldwide:</p>
+        <p>DevZore engineers mission-critical software systems across industries. Inspect 9 selected case studies from 180+ delivered projects across Pakistan, Qatar, and remote delivery worldwide:</p>
         <ul>
-          <li><strong>Weldon Paints:</strong> Inventory & POS Management System (Manufacturing & Retail)</li>
-          <li><strong>Sarab Express:</strong> Digital Ordering & Delivery Platform (Food & Beverage)</li>
-          <li><strong>Desert Safari Qatar:</strong> Tourism & Safari Booking Platform (Travel & Hospitality)</li>
-          <li><strong>Gulf Dunes Tourism:</strong> Qatar Tourism & Excursion Portal (Travel & Tourism)</li>
-          <li><strong>FrostyOps:</strong> Route Logistics & Distribution ERP (Wholesale Distribution)</li>
-          <li><strong>Installment Management:</strong> Sales & Installment Credit Platform (Consumer Finance)</li>
+          <li><a href="/projects/taekwondo-academy-management"><strong>Al Murtaza Shah Taekwondo Academy:</strong></a> Taekwondo Academy Management System (Martial Arts & Sports Academies)</li>
+          <li><a href="/projects/fitzore-fashion-ecommerce"><strong>FitZore Fashion:</strong></a> AI Virtual Try-On Fashion Storefront (E-Commerce & AI Computer Vision)</li>
+          <li><a href="/projects/weldon-paints"><strong>Weldon Paints:</strong></a> Inventory & POS Management System (Manufacturing & Retail)</li>
+          <li><a href="/projects/sarab-express"><strong>Sarab Express:</strong></a> Digital Ordering & Delivery Platform (Food & Beverage)</li>
+          <li><a href="/projects/desert-safari-qatar"><strong>Desert Safari Qatar:</strong></a> Tourism & Safari Booking Platform (Travel & Hospitality)</li>
+          <li><a href="/projects/gulf-dunes-tourism"><strong>Gulf Dunes Tourism:</strong></a> Qatar Tourism & Excursion Portal (Travel & Tourism)</li>
+          <li><a href="/projects/frostyops"><strong>FrostyOps:</strong></a> Route Logistics & Distribution ERP (Wholesale Distribution)</li>
+          <li><a href="/projects/prime-dental"><strong>Prime Dental:</strong></a> Dental Clinic Web Platform & Appointment Booking (Healthcare & Dental Care)</li>
+          <li><a href="/projects/installment-management"><strong>Installment Management:</strong></a> Sales & Installment Credit Platform (Consumer Finance)</li>
         </ul>
       </section>
     `,
@@ -1278,8 +1354,11 @@ const staticPages = {
         <h2>Technical Resources, Checklists & Architectural Frameworks</h2>
         <p>Explore tools, guides, and practical checklists curated by DevZore's engineering team to help founders and business leaders plan, build, and scale digital products.</p>
 
-        <h3>Essential Resources</h3>
+        <h3>Essential Resources & Comparison Guides</h3>
         <ul>
+          <li><a href="/custom-software-vs-off-the-shelf">Custom Software vs Off-the-Shelf Software Comparison</a></li>
+          <li><a href="/mern-vs-mean-vs-lamp">MERN vs MEAN vs LAMP Stack Comparison Guide</a></li>
+          <li><a href="/build-vs-buy-saas">Build vs Buy SaaS: Strategic Decision Guide</a></li>
           <li><a href="/blog/website-maintenance-checklist-small-business">Small Business Website Maintenance Checklist</a></li>
           <li><a href="/blog/multi-tenant-vs-single-tenant-saas-architecture">Multi-Tenant vs Single-Tenant Architecture Framework</a></li>
           <li><a href="/blog/generative-ai-for-business-guide">Generative AI Implementation Guide</a></li>
@@ -1353,7 +1432,7 @@ const staticPages = {
           <li><strong>Autonomous AI Agents & Function Calling:</strong> Multi-step workflows where LLMs execute database queries, send emails, or trigger ERP tasks.</li>
           <li><strong>Contextual AI Assistants:</strong> Conversational copilots integrated into React web apps and dashboards.</li>
         </ul>
-        <p>Explore our related <a href="/generative-ai-development">Generative AI Development</a> capabilities, read our guide on <a href="/blog/ai-chatbot-development-business-websites">AI Chatbot Development for Websites</a>, or review our technical blueprint on <a href="/blog/how-to-integrate-ai-into-web-application">How to Integrate AI into a Web Application</a>.</p>
+        <p>Explore our related <a href="/generative-ai-development">Generative AI Development</a>, <a href="/ai-chatbot-development">AI Chatbot Development</a>, <a href="/ai-rag-integration">AI RAG Integration</a>, and <a href="/ai-automation-for-business">AI Automation for Business</a> capabilities, read our guide on <a href="/blog/ai-chatbot-development-business-websites">AI Chatbot Development for Websites</a>, or review our technical blueprint on <a href="/blog/how-to-integrate-ai-into-web-application">How to Integrate AI into a Web Application</a>.</p>
       </section>
     `,
   },
@@ -1379,7 +1458,7 @@ const staticPages = {
           <li><strong>Recipe & Manufacturing Formula Cataloging:</strong> Bill of materials (BOM) management and automated raw material depletion upon finished good production.</li>
         </ul>
         <h3>Verified Production Case Study: Weldon Paints</h3>
-        <p>DevZore engineered a unified inventory and POS platform for Weldon Paints, consolidating chemical formula cataloging, wholesale dispatching, and counter sales into a centralized MERN system. Read the <a href="/projects/weldon-paints">Weldon Paints Case Study</a>.</p>
+        <p>DevZore engineered a unified inventory and POS platform for Weldon Paints, consolidating chemical formula cataloging, wholesale dispatching, and counter sales into a centralized MERN system. Read the <a href="/projects/weldon-paints">Weldon Paints Case Study</a> or explore our <a href="/pos-billing-software">POS Billing Software</a> solution.</p>
       </section>
     `,
   },
@@ -1405,7 +1484,7 @@ const staticPages = {
           <li><strong>Van Sales & Secondary Billing:</strong> On-route cash invoice generation, stock reconciliation, and central ERP sync.</li>
         </ul>
         <h3>Verified Production Case Study: FrostyOps</h3>
-        <p>DevZore developed FrostyOps, an end-to-end route logistics and distribution ERP tailored for cold-chain wholesale delivery. Inspect the <a href="/projects/frostyops">FrostyOps Case Study</a>.</p>
+        <p>DevZore developed FrostyOps, an end-to-end route logistics and distribution ERP tailored for cold-chain wholesale delivery. Inspect the <a href="/projects/frostyops">FrostyOps Case Study</a> or explore our <a href="/fleet-management-system">Fleet Management System</a> platform.</p>
       </section>
     `,
   },
@@ -1485,7 +1564,7 @@ const staticPages = {
           <li><strong>Direct WhatsApp & Online Checkout:</strong> Dual checkout paths allowing customers to pay online or submit orders directly to the branch WhatsApp line.</li>
         </ul>
         <h3>Verified Production Case Study: Sarab Express</h3>
-        <p>Inspect how DevZore built the direct digital food ordering platform for Sarab Express: <a href="/projects/sarab-express">Sarab Express Case Study</a>.</p>
+        <p>Inspect how DevZore built the direct digital food ordering platform for Sarab Express: <a href="/projects/sarab-express">Sarab Express Case Study</a>, or explore our complete <a href="/restaurant-management-system">Restaurant Management System & KDS</a> solution.</p>
       </section>
     `,
   },
@@ -1591,23 +1670,27 @@ const staticPages = {
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin: 30px 0;">
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 20px; border-radius: 8px;">
             <h3>Manufacturing & Retail</h3>
-            <p>Warehouse inventory control, retail POS, formula cataloging, and dealer accounts. Verified case study: <a href="/projects/weldon-paints">Weldon Paints</a>.</p>
+            <p>Warehouse inventory control, retail POS, formula cataloging, and dealer accounts. Verified case study: <a href="/projects/weldon-paints">Weldon Paints</a> | <a href="/industries/manufacturing-retail">Explore Manufacturing & Retail</a>.</p>
           </div>
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 20px; border-radius: 8px;">
             <h3>Food, Beverage & Distribution</h3>
-            <p>Direct ordering platforms and cold-chain route dispatch systems. Verified case studies: <a href="/projects/sarab-express">Sarab Express</a> & <a href="/projects/frostyops">FrostyOps</a>.</p>
+            <p>Direct ordering platforms and cold-chain route dispatch systems. Verified case studies: <a href="/projects/sarab-express">Sarab Express</a> & <a href="/projects/frostyops">FrostyOps</a> | <a href="/industries/food-beverage-distribution">Explore Food & Distribution</a>.</p>
           </div>
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 20px; border-radius: 8px;">
             <h3>Tourism & Hospitality</h3>
-            <p>Online excursion booking engines, multi-currency checkout, and driver manifests. Verified case studies: <a href="/projects/desert-safari-qatar">Desert Safari Qatar</a> & <a href="/projects/gulf-dunes-tourism">Gulf Dunes</a>.</p>
+            <p>Online excursion booking engines, multi-currency checkout, and driver manifests. Verified case studies: <a href="/projects/desert-safari-qatar">Desert Safari Qatar</a> & <a href="/projects/gulf-dunes-tourism">Gulf Dunes</a> | <a href="/industries/tourism-hospitality">Explore Tourism & Hospitality</a>.</p>
           </div>
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 20px; border-radius: 8px;">
             <h3>Healthcare & Dental Care</h3>
-            <p>Clinical patient intake, doctor credentials, and online appointment booking. Verified case study: <a href="/projects/prime-dental">Prime Dental</a>.</p>
+            <p>Clinical patient intake, doctor credentials, and online appointment booking. Verified case study: <a href="/projects/prime-dental">Prime Dental</a> | <a href="/industries/healthcare-dental">Explore Healthcare & Dental</a>.</p>
           </div>
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 20px; border-radius: 8px;">
             <h3>Finance & Installment Sales</h3>
-            <p>Underwriting ledgers, flexible EMI schedules, and guarantor records. Specialized software: <a href="/installment-management-software">Financial & Installment Software</a>.</p>
+            <p>Underwriting ledgers, flexible EMI schedules, and guarantor records. Specialized software: <a href="/installment-management-software">Financial & Installment Software</a> | <a href="/industries/finance-installment-sales">Explore Finance & Installment</a>.</p>
+          </div>
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 20px; border-radius: 8px;">
+            <h3>Martial Arts & Sports Academies</h3>
+            <p>Biometric attendance, bilingual Urdu/English admissions, baqaya fee ledgers, and PTF certificates. Verified case study: <a href="/projects/taekwondo-academy-management">Al Murtaza Taekwondo Academy</a> | <a href="/industries/sports-academies">Explore Sports Academies</a>.</p>
           </div>
         </div>
       </section>
@@ -1691,6 +1774,9 @@ const staticPages = {
           <li><a href="/hire-react-developers">Hire React Developers</a> — Frontend specialists in React 18, Tailwind CSS, and complex dashboards.</li>
           <li><a href="/hire-nextjs-developers">Hire Next.js Developers</a> — App Router, Server Components, SSR/SSG, and Core Web Vitals experts.</li>
           <li><a href="/hire-nodejs-developers">Hire Node.js Developers</a> — High-throughput REST APIs, database schemas, and microservices engineers.</li>
+          <li><a href="/hire-ai-developers">Hire AI Developers</a> — Dedicated LLM integration, RAG pipelines, and AI chatbot engineers.</li>
+          <li><a href="/hire-saas-developers">Hire SaaS Developers</a> — Multi-tenant SaaS architectures, billing workflows, and React dashboards.</li>
+          <li><a href="/hire-mobile-app-developers">Hire Mobile App Developers</a> — Cross-platform iOS & Android engineering with React Native and Node.js.</li>
         </ul>
 
         <h3>Why DevZore Engineers</h3>
@@ -1833,6 +1919,289 @@ const staticPages = {
   },
 };
 
+function renderCtaBlock(heading, subtext, whatsappText) {
+  const waUrl = `https://wa.me/923348004300?text=${encodeURIComponent(whatsappText || "Hi DevZore, I want to discuss my software requirements.")}`;
+  return `
+    <div style="margin-top: 36px; padding: 28px; border-radius: 12px; background: #04111a; color: #ffffff; border: 1px solid rgba(255,255,255,0.1);">
+      <h2>${heading}</h2>
+      <p>${subtext}</p>
+      <p><strong>Contact DevZore Directly:</strong> Founder Muhammad Shoukat | WhatsApp <a href="${waUrl}" target="_blank" rel="noopener noreferrer" style="color:#1bbac8;">+92 334 8004300</a> | Email <a href="mailto:hellodevzore@gmail.com" style="color:#1bbac8;">hellodevzore@gmail.com</a> | Website <a href="https://devzore.com/" style="color:#1bbac8;">devzore.com</a></p>
+      <p><a href="/contact" style="color:#1bbac8; font-weight:bold;">Discuss Your Requirements</a> | <a href="${waUrl}" target="_blank" rel="noopener noreferrer" style="color:#25D366; font-weight:bold;">Get a Free Consultation on WhatsApp</a></p>
+    </div>
+  `;
+}
+
+function buildFaqHtml(faqs) {
+  return `
+    <h2>Frequently Asked Questions</h2>
+    ${faqs.map((f) => `<div><h3>${f.q}</h3><p>${f.a}</p></div>`).join("\n")}
+  `;
+}
+
+function makeBaseSchemas(p, hubName, hubPath, withService = true, offerCatalogCaps = null) {
+  const url = `${BASE_URL}${p.route}`;
+  const schemas = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "@id": `${url}#webpage`,
+      url,
+      name: p.title,
+      description: p.description,
+      isPartOf: { "@id": `${BASE_URL}/#website` },
+      about: { "@id": `${BASE_URL}/#organization` },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: `${BASE_URL}/` },
+        { "@type": "ListItem", position: 2, name: hubName, item: `${BASE_URL}${hubPath}` },
+        { "@type": "ListItem", position: 3, name: p.breadcrumbLabel, item: url },
+      ],
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: p.faqs.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
+    },
+  ];
+  if (withService) {
+    const srv = {
+      "@context": "https://schema.org",
+      "@type": "Service",
+      "@id": `${url}#service`,
+      name: p.h1,
+      serviceType: p.eyebrow || p.breadcrumbLabel,
+      description: p.description,
+      url,
+      provider: { "@type": "Organization", "@id": `${BASE_URL}/#organization`, name: "DevZore", url: `${BASE_URL}/` },
+      areaServed: "Worldwide",
+    };
+    if (offerCatalogCaps) {
+      srv.hasOfferCatalog = {
+        "@type": "OfferCatalog",
+        name: `${p.breadcrumbLabel} Capabilities`,
+        itemListElement: offerCatalogCaps.map((cap) => ({
+          "@type": "Offer",
+          itemOffered: { "@type": "Service", name: cap.title, description: cap.desc },
+        })),
+      };
+    }
+    schemas.push(srv);
+  }
+  return schemas;
+}
+
+// Register Step 3 Hire Pages (+3)
+for (const p of growthHirePages) {
+  staticPages[p.route] = {
+    title: p.title,
+    description: p.description,
+    h1: p.h1,
+    schemas: makeBaseSchemas(p, "Hire Engineers", "/hire-engineers", true),
+    content: `
+      <section style="padding: 40px 20px; max-width: 1200px; margin: 0 auto;">
+        <p>${p.heroSubtitle}</p>
+        <h2>${p.overviewTitle}</h2>
+        ${p.overviewParagraphs.map((t) => `<p>${t}</p>`).join("\n")}
+        <h3>Core Hiring Benefits</h3>
+        <ul>${p.whoYouGetTraits.map((t) => `<li>${t}</li>`).join("\n")}</ul>
+
+        <h2>Technical Capabilities</h2>
+        ${p.skillGroups.map((g) => `<div><h3>${g.heading}</h3><p>${g.desc}</p><ul>${g.skills.map((s) => `<li>${s}</li>`).join("\n")}</ul></div>`).join("\n")}
+
+        <h2>Collaboration & Engagement Models</h2>
+        <ol>${(p.workflowSteps || []).map((w) => `<li><strong>${w.title}:</strong> ${w.desc}</li>`).join("\n")}</ol>
+        <ul>${p.engagementOptions.map((o) => `<li><strong>${o.name}:</strong> ${o.desc}</li>`).join("\n")}</ul>
+
+        ${p.deliveryScenarios ? `<h2>${p.deliveryScenariosTitle}</h2><ul>${p.deliveryScenarios.map((s) => `<li><strong>${s.title}:</strong> ${s.desc}</li>`).join("\n")}</ul>` : ""}
+        ${p.engineeringStandards ? `<h2>${p.engineeringStandardsTitle}</h2><ul>${p.engineeringStandards.map((s) => `<li><strong>${s.title}:</strong> ${s.desc}</li>`).join("\n")}</ul>` : ""}
+
+        <h2>Production Proof & Related Services</h2>
+        <ul>${p.proofCaseStudies.map((cs) => `<li><strong>${cs.title} (${cs.tag}):</strong> ${cs.desc} — <a href="${cs.url}">Read Case Study</a></li>`).join("\n")}</ul>
+        <ul>${p.relatedServices.map((rs) => `<li><a href="${rs.path}">${rs.name}</a> — ${rs.desc}</li>`).join("\n")}</ul>
+
+        ${buildFaqHtml(p.faqs)}
+        ${renderCtaBlock(p.ctaLabel, "Share your technical stack, collaboration tools, and developer requirements directly with founder Muhammad Shoukat.", p.whatsappText)}
+      </section>
+    `,
+  };
+}
+
+// Register Step 4 AI Service Pages (+3)
+for (const p of growthAiPages) {
+  staticPages[p.route] = {
+    title: p.title,
+    description: p.description,
+    h1: p.h1,
+    schemas: makeBaseSchemas(p, "Services", "/allservices", true, p.capabilities),
+    content: `
+      <section style="padding: 40px 20px; max-width: 1200px; margin: 0 auto;">
+        <p>${p.heroSubtitle}</p>
+        <p><strong>Supported Technologies:</strong> ${p.techStack.join(" • ")}</p>
+
+        <h2>${p.problemSectionTitle}</h2>
+        ${p.problemParagraphs.map((t) => `<p>${t}</p>`).join("\n")}
+
+        <h2>${p.approachSectionTitle}</h2>
+        ${p.approachParagraphs.map((t) => `<p>${t}</p>`).join("\n")}
+
+        <h2>${p.capabilitiesTitle}</h2>
+        <ul>${p.capabilities.map((c) => `<li><strong>${c.title}:</strong> ${c.desc}</li>`).join("\n")}</ul>
+
+        <h2>${p.useCasesTitle}</h2>
+        <ul>${p.useCases.map((u) => `<li><strong>${u.sector}:</strong> ${u.desc}</li>`).join("\n")}</ul>
+
+        <h2>${p.architectureTitle}</h2>
+        <ol>${p.architectureSteps.map((st) => `<li><strong>${st.stage}:</strong> ${st.details}</li>`).join("\n")}</ol>
+
+        ${p.governanceChecks ? `<h2>${p.governanceTitle}</h2><ul>${p.governanceChecks.map((g) => `<li><strong>${g.title}:</strong> ${g.desc}</li>`).join("\n")}</ul>` : ""}
+        ${p.deliveryChecklist ? `<h2>${p.deliveryChecklistTitle}</h2><ul>${p.deliveryChecklist.map((d) => `<li><strong>${d.title}:</strong> ${d.desc}</li>`).join("\n")}</ul>` : ""}
+
+        <h2>Related AI & Engineering Services</h2>
+        <ul>${p.relatedLinks.map((rl) => `<li><a href="${rl.path}">${rl.label}</a> — ${rl.desc}</li>`).join("\n")}</ul>
+
+        ${buildFaqHtml(p.faqs)}
+        ${renderCtaBlock(p.ctaHeading, p.ctaSubtext, p.whatsappText)}
+      </section>
+    `,
+  };
+}
+
+// Register Step 5 Niche System Pages (+3)
+for (const p of growthNichePages) {
+  staticPages[p.route] = {
+    title: p.title,
+    description: p.description,
+    h1: p.h1,
+    schemas: makeBaseSchemas(p, "Services", "/allservices", true),
+    content: `
+      <section style="padding: 40px 20px; max-width: 1200px; margin: 0 auto;">
+        <p>${p.heroSubtitle}</p>
+
+        <h2>${p.challengeHeading}</h2>
+        ${p.challengeParagraphs.map((t) => `<p>${t}</p>`).join("\n")}
+
+        <h2>${p.solutionHeading}</h2>
+        ${p.solutionParagraphs.map((t) => `<p>${t}</p>`).join("\n")}
+
+        <h2>${p.modulesHeading}</h2>
+        <ul>${p.modules.map((m) => `<li><strong>${m.title}:</strong> ${m.desc}</li>`).join("\n")}</ul>
+
+        <h2>Production Implementation: ${p.proofCaseStudy.name}</h2>
+        <p>${p.proofCaseStudy.summary}</p>
+        <ul>${p.proofCaseStudy.highlights.map((h) => `<li>${h}</li>`).join("\n")}</ul>
+        <p><a href="${p.proofCaseStudy.slug}">Read Full ${p.proofCaseStudy.name} Case Study</a></p>
+
+        <h2>${p.fitCheckHeading}</h2>
+        <ul>${p.fitScenarios.map((f) => `<li><strong>${f.title}:</strong> ${f.desc}</li>`).join("\n")}</ul>
+
+        <h2>${p.workflowHeading}</h2>
+        <ol>${p.workflowSteps.map((w) => `<li><strong>${w.title}:</strong> ${w.desc}</li>`).join("\n")}</ol>
+
+        ${p.operationalGovernance ? `<h2>${p.operationalGovernanceTitle}</h2><ul>${p.operationalGovernance.map((g) => `<li><strong>${g.title}:</strong> ${g.desc}</li>`).join("\n")}</ul>` : ""}
+
+        <h2>Related Systems & Industry Solutions</h2>
+        <ul>${p.relatedSystems.map((rs) => `<li><a href="${rs.path}">${rs.label}</a> — ${rs.desc}</li>`).join("\n")}</ul>
+
+        ${buildFaqHtml(p.faqs)}
+        ${renderCtaBlock(p.ctaHeading, p.ctaSubtext, p.whatsappText)}
+      </section>
+    `,
+  };
+}
+
+// Register Step 6 Industry Pages (+6)
+for (const p of growthIndustryPages) {
+  staticPages[p.route] = {
+    title: p.title,
+    description: p.description,
+    h1: p.h1,
+    schemas: makeBaseSchemas(p, "Industries", "/industries", true),
+    content: `
+      <section style="padding: 40px 20px; max-width: 1200px; margin: 0 auto;">
+        <p>${p.heroSubtitle}</p>
+
+        <h2>${p.overviewTitle}</h2>
+        ${p.overviewParagraphs.map((t) => `<p>${t}</p>`).join("\n")}
+
+        <h2>${p.challengesHeading}</h2>
+        <ul>${p.challenges.map((c) => `<li>${c}</li>`).join("\n")}</ul>
+
+        <h2>${p.solutionsHeading}</h2>
+        <ul>${p.solutions.map((s) => `<li><strong>${s.title}:</strong> ${s.desc}</li>`).join("\n")}</ul>
+
+        <h2>${p.proofHeading}</h2>
+        <ul>${p.caseStudies.map((cs) => `<li><strong>${cs.name} (${cs.systemType}):</strong> ${cs.summary} — <a href="${cs.slug}">Read Case Study</a></li>`).join("\n")}</ul>
+
+        <h2>${p.architectureTitle}</h2>
+        <ul>${p.architecturePoints.map((a) => `<li><strong>${a.title}:</strong> ${a.desc}</li>`).join("\n")}</ul>
+
+        ${p.implementationRoadmap ? `<h2>${p.implementationRoadmapTitle}</h2><ol>${p.implementationRoadmap.map((r) => `<li><strong>${r.title}:</strong> ${r.desc}</li>`).join("\n")}</ol>` : ""}
+        ${p.integrationAndCompliance ? `<h2>${p.integrationTitle}</h2><ul>${p.integrationAndCompliance.map((i) => `<li><strong>${i.title}:</strong> ${i.desc}</li>`).join("\n")}</ul>` : ""}
+
+        <h2>Related Services</h2>
+        <ul>${p.relatedLinks.map((rl) => `<li><a href="${rl.path}">${rl.label}</a> — ${rl.desc}</li>`).join("\n")}</ul>
+
+        ${buildFaqHtml(p.faqs)}
+        ${renderCtaBlock(p.ctaHeading, p.ctaSubtext, p.whatsappText)}
+      </section>
+    `,
+  };
+}
+
+// Register Step 7 Comparison Pages (+3)
+for (const p of growthComparisonPages) {
+  staticPages[p.route] = {
+    title: p.title,
+    description: p.description,
+    h1: p.h1,
+    schemas: makeBaseSchemas(p, "Resources", "/resources", false),
+    content: `
+      <section style="padding: 40px 20px; max-width: 1200px; margin: 0 auto;">
+        <p>${p.heroSubtitle}</p>
+
+        <h2>${p.introTitle}</h2>
+        ${p.introParagraphs.map((t) => `<p>${t}</p>`).join("\n")}
+
+        <h2>${p.comparisonTitle}</h2>
+        <table style="width:100%; border-collapse:collapse; margin:20px 0;">
+          <thead>
+            <tr>${p.tableHeaders.map((h) => `<th style="text-align:left; padding:10px; border-bottom:1px solid #cbd5e1;">${h}</th>`).join("")}</tr>
+          </thead>
+          <tbody>
+            ${p.comparisonRows.map((r) => `<tr><td style="padding:10px;"><strong>${r.factor}</strong></td><td style="padding:10px;">${r.optionA}</td><td style="padding:10px;">${r.optionB}</td></tr>`).join("\n")}
+          </tbody>
+        </table>
+
+        <h2>${p.whenWinsLeftTitle}</h2>
+        <p>${p.whenWinsLeftIntro}</p>
+        <ul>${p.whenWinsLeftPoints.map((pt) => `<li><strong>${pt.title}:</strong> ${pt.desc}</li>`).join("\n")}</ul>
+
+        <h2>${p.whenWinsRightTitle}</h2>
+        <p>${p.whenWinsRightIntro}</p>
+        <ul>${p.whenWinsRightPoints.map((pt) => `<li><strong>${pt.title}:</strong> ${pt.desc}</li>`).join("\n")}</ul>
+
+        <h2>${p.decisionFrameworkTitle}</h2>
+        <ol>${p.decisionSteps.map((st) => `<li><strong>${st.title}:</strong> ${st.desc}</li>`).join("\n")}</ol>
+
+        ${p.realWorldScenarios ? `<h2>${p.realWorldScenariosTitle}</h2><ul>${p.realWorldScenarios.map((sc) => `<li><strong>${sc.title}:</strong> ${sc.desc}</li>`).join("\n")}</ul>` : ""}
+
+        <h2>Related Guides & Services</h2>
+        <ul>${p.relatedLinks.map((rl) => `<li><a href="${rl.path}">${rl.label}</a> — ${rl.desc}</li>`).join("\n")}</ul>
+
+        ${buildFaqHtml(p.faqs)}
+        ${renderCtaBlock(p.ctaHeading, p.ctaSubtext, p.whatsappText)}
+      </section>
+    `,
+  };
+}
+
 /**
  * Clean base template of any previously injected meta tags or root content
  */
@@ -1924,6 +2293,9 @@ function buildPageHtml(baseTemplate, route, meta, bodyHtml, schemaJson = null) {
             <li><a href="/mobile-apps" style="color:#cbd5e1; text-decoration:none;">Mobile Applications</a></li>
             <li><a href="/generative-ai-development" style="color:#cbd5e1; text-decoration:none;">Generative AI Development</a></li>
             <li><a href="/ai-integration-services" style="color:#cbd5e1; text-decoration:none;">AI Integration & LLM Services</a></li>
+            <li><a href="/ai-chatbot-development" style="color:#cbd5e1; text-decoration:none;">AI Chatbot Development</a></li>
+            <li><a href="/ai-rag-integration" style="color:#cbd5e1; text-decoration:none;">AI RAG Integration</a></li>
+            <li><a href="/ai-automation-for-business" style="color:#cbd5e1; text-decoration:none;">AI Automation for Business</a></li>
             <li><a href="/nextjs-development" style="color:#cbd5e1; text-decoration:none;">Next.js Development</a></li>
             <li><a href="/mern-stack-development" style="color:#cbd5e1; text-decoration:none;">MERN Stack Development</a></li>
             <li><a href="/backend-api" style="color:#cbd5e1; text-decoration:none;">Backend & API Engineering</a></li>
@@ -1981,6 +2353,9 @@ function buildPageHtml(baseTemplate, route, meta, bodyHtml, schemaJson = null) {
             <li><a href="/hire-react-developers" style="color:#cbd5e1; text-decoration:none;">React Developers</a></li>
             <li><a href="/hire-nextjs-developers" style="color:#cbd5e1; text-decoration:none;">Next.js Developers</a></li>
             <li><a href="/hire-nodejs-developers" style="color:#cbd5e1; text-decoration:none;">Node.js Developers</a></li>
+            <li><a href="/hire-ai-developers" style="color:#cbd5e1; text-decoration:none;">AI Developers</a></li>
+            <li><a href="/hire-saas-developers" style="color:#cbd5e1; text-decoration:none;">SaaS Developers</a></li>
+            <li><a href="/hire-mobile-app-developers" style="color:#cbd5e1; text-decoration:none;">Mobile App Developers</a></li>
           </ul>
         </div>
         <div>
@@ -2054,7 +2429,7 @@ async function run() {
       ],
     };
 
-    const html = buildPageHtml(baseTemplate, route, page, bodyHtml, breadcrumbSchema);
+    const html = buildPageHtml(baseTemplate, route, page, bodyHtml, page.schemas || breadcrumbSchema);
     fs.writeFileSync(path.resolve(targetDir, "index.html"), html, "utf-8");
 
     sitemapUrls.push({
@@ -2124,6 +2499,7 @@ async function run() {
         <div style="margin-top: 30px;">
           <a href="/projects" style="color: #00D2EF; font-weight: bold; margin-right: 20px;">← Back to All Case Studies</a>
           <a href="${project.serviceSlug}" style="color: #00D2EF; font-weight: bold;">Explore ${project.serviceName} →</a>
+          ${project.secondaryServiceSlug ? `<a href="${project.secondaryServiceSlug}" style="color: #00D2EF; font-weight: bold; margin-left: 20px;">Explore ${project.secondaryServiceName} →</a>` : ""}
         </div>
       </main>
     `;
