@@ -1,508 +1,415 @@
-import { useEffect, useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
-  FileText,
-  CheckCircle,
-  Tag,
-  MessageSquare,
-  Plus,
-  Globe,
-  SearchCheck,
-  BarChart3,
-  ExternalLink,
-  Eye,
-  TrendingUp,
-  Sparkles,
+  AlertTriangle,
   ArrowRight,
-  Clock,
-  Calendar,
-  ShieldCheck,
-  MousePointerClick,
+  BarChart3,
+  CalendarClock,
+  CheckCircle2,
+  Eye,
+  FileText,
+  FolderTree,
+  Images,
+  MessageSquare,
+  PenSquare,
+  Plus,
+  RefreshCw,
+  SearchCheck,
+  TrendingUp,
 } from "lucide-react";
+
 import postService from "../../services/postService";
 import categoryService from "../../services/categoryService";
 import commentService from "../../services/commentService";
 
+// Module-level cache so navigating back to the dashboard is instant.
 let dashboardCache = null;
 let dashboardCacheTime = 0;
-const CACHE_TTL = 45000; // 45 seconds
+const CACHE_TTL = 45000;
+
+const extractArray = (data) => {
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.data)) return data.data;
+  if (Array.isArray(data?.comments)) return data.comments;
+  if (Array.isArray(data?.categories)) return data.categories;
+  if (Array.isArray(data?.data?.comments)) return data.data.comments;
+  return [];
+};
+
+const getStatus = (post) => {
+  if (["published", "draft", "scheduled"].includes(post?.status)) return post.status;
+  return post?.published ? "published" : "draft";
+};
+
+const toTime = (value) => {
+  const time = new Date(value || 0).getTime();
+  return Number.isNaN(time) ? 0 : time;
+};
+
+const formatDateTime = (value) => {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+};
+
+const STATUS_CLASS = {
+  published: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  scheduled: "bg-cyan-50 text-cyan-700 border-cyan-200",
+  draft: "bg-amber-50 text-amber-700 border-amber-200",
+};
+
+const fetchDashboard = async () => {
+  const [postsResult, categoriesResult, pendingResult] = await Promise.allSettled([
+    postService.getAllAdminPosts(),
+    categoryService.getCategories(),
+    commentService.getComments({ approved: false, limit: 100 }),
+  ]);
+
+  const posts = postsResult.status === "fulfilled" ? postsResult.value : [];
+  const categories = categoriesResult.status === "fulfilled" ? extractArray(categoriesResult.value) : [];
+
+  let pendingComments = null;
+
+  if (pendingResult.status === "fulfilled") {
+    const response = pendingResult.value;
+    const list = extractArray(response);
+    const unapproved = list.filter((comment) => !comment?.isApproved && !comment?.isSpam);
+    const total = Number(response?.pagination?.total);
+
+    // Trust the server total only if the list really is the pending queue.
+    pendingComments = unapproved.length === list.length && Number.isFinite(total) && total > 0 ? total : unapproved.length;
+  }
+
+  return {
+    posts,
+    categoriesCount: categories.length,
+    pendingComments,
+    postsError: postsResult.status === "rejected" ? postsResult.reason?.message || "Failed to load posts." : "",
+  };
+};
 
 const AdminDashboard = () => {
-  const navigate = useNavigate();
-
-  const [stats, setStats] = useState(() => {
-    return dashboardCache?.stats || {
-      posts: 0,
-      categories: 0,
-      comments: 0,
-      published: 0,
-      drafts: 0,
-      scheduled: 0,
-    };
-  });
-
-  const [recentPosts, setRecentPosts] = useState(() => dashboardCache?.recentPosts || []);
-  const [loading, setLoading] = useState(() => !dashboardCache);
-
-  const extractArray = (data) => {
-    if (Array.isArray(data)) return data;
-    return (
-      data?.posts ||
-      data?.categories ||
-      data?.comments ||
-      data?.data ||
-      []
-    );
-  };
+  const [data, setData] = useState(() => dashboardCache);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
-    const loadDashboard = async () => {
-      try {
-        const isFresh = dashboardCache && (Date.now() - dashboardCacheTime < CACHE_TTL);
-        if (!isFresh) {
-          if (!dashboardCache) setLoading(true);
-        }
+    const fresh = dashboardCache && Date.now() - dashboardCacheTime < CACHE_TTL;
 
-        // Parallelize all 3 requests for 3x faster load
-        const [postsSettled, catsSettled, commentsSettled] = await Promise.allSettled([
-          postService.getPosts(1, 100),
-          categoryService.getCategories(),
-          commentService.getComments(),
-        ]);
+    if (fresh && reloadKey === 0) return undefined;
 
-        const postsData = postsSettled.status === "fulfilled" ? extractArray(postsSettled.value) : [];
-        const categoriesData = catsSettled.status === "fulfilled" ? extractArray(catsSettled.value) : [];
-        const commentsData = commentsSettled.status === "fulfilled" ? extractArray(commentsSettled.value) : [];
+    let cancelled = false;
 
-        const published = postsData.filter(
-          (post) => post.status === "published" || post.published === true
-        );
-        const scheduled = postsData.filter(
-          (post) => post.status === "scheduled" || Boolean(post.scheduledAt)
-        );
-        const drafts = postsData.filter(
-          (post) =>
-            post.status === "draft" ||
-            (!post.published && post.status !== "scheduled" && !post.scheduledAt)
-        );
-
-        const newStats = {
-          posts: postsData.length,
-          categories: categoriesData.length,
-          comments: commentsData.length,
-          published: published.length,
-          drafts: drafts.length,
-          scheduled: scheduled.length,
-        };
-
-        const newRecent = postsData.slice(0, 10);
-
-        setStats(newStats);
-        setRecentPosts(newRecent);
-
-        // Update module cache
-        dashboardCache = { stats: newStats, recentPosts: newRecent };
+    fetchDashboard()
+      .then((result) => {
+        if (cancelled) return;
+        dashboardCache = result;
         dashboardCacheTime = Date.now();
-      } catch (error) {
-        console.error("Dashboard error:", error);
-      } finally {
-        setLoading(false);
-      }
+        setData(result);
+      })
+      .finally(() => {
+        if (!cancelled) setRefreshing(false);
+      });
+
+    return () => {
+      cancelled = true;
     };
+  }, [reloadKey]);
 
-    loadDashboard();
-  }, []);
+  const loading = !data;
+  const posts = useMemo(() => data?.posts || [], [data]);
 
-  const statCards = [
+  const stats = useMemo(() => {
+    const result = { total: posts.length, published: 0, draft: 0, scheduled: 0, views: 0 };
+
+    posts.forEach((post) => {
+      result[getStatus(post)] += 1;
+      result.views += Number(post?.views) || 0;
+    });
+
+    return result;
+  }, [posts]);
+
+  const recentPosts = useMemo(
+    () =>
+      [...posts]
+        .sort((a, b) => toTime(b.updatedAt || b.createdAt) - toTime(a.updatedAt || a.createdAt))
+        .slice(0, 8),
+    [posts]
+  );
+
+  const topPosts = useMemo(
+    () =>
+      posts
+        .filter((post) => getStatus(post) === "published")
+        .sort((a, b) => (Number(b.views) || 0) - (Number(a.views) || 0))
+        .slice(0, 5),
+    [posts]
+  );
+
+  // The admin list may omit SEO fields; only audit when they are present.
+  const hasSeoFields = useMemo(() => posts.some((post) => post && "seoDescription" in post), [posts]);
+
+  const needsAttention = useMemo(
+    () =>
+      posts
+        .filter((post) => hasSeoFields && getStatus(post) === "published")
+        .map((post) => {
+          const issues = [];
+          if (!post.seoDescription) issues.push("meta description");
+          if (!post.seoTitle) issues.push("meta title");
+          if (!post.coverImageAlt && post.coverImage) issues.push("cover alt");
+          if (!post.directAnswer) issues.push("direct answer");
+          if (!Array.isArray(post.faqs) || post.faqs.length === 0) issues.push("FAQs");
+          return { post, issues };
+        })
+        .filter((item) => item.issues.length > 0)
+        .sort((a, b) => b.issues.length - a.issues.length)
+        .slice(0, 6),
+    [posts, hasSeoFields]
+  );
+
+  const cards = [
+    { title: "Total posts", value: stats.total, icon: FileText, tone: "text-blue-600 bg-blue-50", link: "/admin/posts" },
+    { title: "Published", value: stats.published, icon: CheckCircle2, tone: "text-emerald-600 bg-emerald-50", link: "/admin/posts" },
+    { title: "Drafts", value: stats.draft, icon: PenSquare, tone: "text-amber-600 bg-amber-50", link: "/admin/posts" },
+    { title: "Scheduled", value: stats.scheduled, icon: CalendarClock, tone: "text-cyan-600 bg-cyan-50", link: "/admin/posts" },
+    { title: "Total views", value: stats.views, icon: Eye, tone: "text-violet-600 bg-violet-50", link: "/admin/analytics" },
     {
-      title: "Total Posts",
-      value: stats.posts,
-      subtext: `${stats.drafts} drafts • ${stats.scheduled} scheduled`,
-      icon: FileText,
-      accent: "bg-blue-500",
-      iconBg: "bg-blue-50",
-      iconColor: "text-blue-600",
-      link: "/admin/posts",
-    },
-    {
-      title: "Published Live",
-      value: stats.published,
-      subtext: "Auto-synced with sitemap",
-      icon: CheckCircle,
-      accent: "bg-emerald-500",
-      iconBg: "bg-emerald-50",
-      iconColor: "text-emerald-600",
-      link: "/admin/posts",
-    },
-    {
-      title: "Categories",
-      value: stats.categories,
-      subtext: "Active topic clusters",
-      icon: Tag,
-      accent: "bg-violet-500",
-      iconBg: "bg-violet-50",
-      iconColor: "text-violet-600",
-      link: "/admin/categories",
-    },
-    {
-      title: "Visitor Comments",
-      value: stats.comments,
-      subtext: "Live moderation queue",
+      title: "Pending comments",
+      value: data?.pendingComments ?? "—",
       icon: MessageSquare,
-      accent: "bg-amber-500",
-      iconBg: "bg-amber-50",
-      iconColor: "text-amber-600",
+      tone: "text-rose-600 bg-rose-50",
       link: "/admin/comments",
     },
   ];
 
   const quickActions = [
-    {
-      label: "Write Post",
-      desc: "Rich editor & SEO",
-      icon: Plus,
-      color: "bg-[#071923] text-white hover:bg-[#0b2633]",
-      action: () => navigate("/admin/posts/new"),
-    },
-    {
-      label: "Blog Queue",
-      desc: "Filters & schedules",
-      icon: FileText,
-      color: "bg-white border border-slate-200 text-slate-800 hover:bg-slate-50",
-      action: () => navigate("/admin/posts"),
-    },
-    {
-      label: "SEO Audit",
-      desc: "67 URLs & IndexNow",
-      icon: SearchCheck,
-      color: "bg-white border border-slate-200 text-slate-800 hover:bg-slate-50",
-      action: () => navigate("/admin/seo"),
-    },
-    {
-      label: "GSC Traffic",
-      desc: "Clicks & impressions",
-      icon: BarChart3,
-      color: "bg-white border border-slate-200 text-slate-800 hover:bg-slate-50",
-      action: () => navigate("/admin/analytics"),
-    },
+    { label: "Write a post", desc: "Editor with SEO / AEO panel", icon: Plus, to: "/admin/posts/new", primary: true },
+    { label: "Media library", desc: "Upload & manage images", icon: Images, to: "/admin/media" },
+    { label: "Submit to IndexNow", desc: "Ping Bing & partners", icon: SearchCheck, to: "/admin/seo" },
+    { label: "Categories", desc: `${data?.categoriesCount ?? 0} topic clusters`, icon: FolderTree, to: "/admin/categories" },
   ];
-
-  const statusBadge = (status, scheduledAt) => {
-    const s = (status || "draft").toLowerCase();
-    if (s === "published") {
-      return "bg-emerald-50 text-emerald-700 border border-emerald-200";
-    }
-    if (s === "scheduled" || scheduledAt) {
-      return "bg-cyan-50 text-cyan-700 border border-cyan-200";
-    }
-    return "bg-amber-50 text-amber-700 border border-amber-200";
-  };
-
-  const fmtDateTime = (d) => {
-    if (!d) return "—";
-    try {
-      const date = new Date(d);
-      return date.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-    } catch {
-      return "—";
-    }
-  };
 
   return (
     <div className="space-y-4">
-      {/* Compact Top Welcome Strip */}
-      <div className="bg-gradient-to-r from-[#071923] via-slate-900 to-[#0796A8] text-white rounded-xl p-3.5 sm:p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
-            <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
-          </div>
-          <div>
-            <h1 className="text-sm sm:text-base font-bold tracking-tight">
-              DevZore Content & Schedule Control
-            </h1>
-            <p className="text-[11px] text-slate-300">
-              Real-time blog scheduling, indexing sync, and organic Google visibility.
-            </p>
-          </div>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-base font-bold text-slate-900 sm:text-lg">Dashboard</h1>
+          <p className="text-xs text-slate-500">Content pipeline, traffic and SEO health at a glance.</p>
         </div>
-
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <Link
-            to="/admin/posts/new"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-slate-950 text-xs font-bold shadow-xs hover:bg-slate-100 transition"
-          >
-            <Plus className="w-3.5 h-3.5" /> Write Post
-          </Link>
-          <a
-            href="/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/10 border border-white/20 text-white text-xs font-medium hover:bg-white/20 transition"
-          >
-            <Globe className="w-3.5 h-3.5 text-cyan-300" /> Site
-          </a>
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setRefreshing(true);
+            setReloadKey((value) => value + 1);
+          }}
+          disabled={refreshing}
+          className="inline-flex items-center gap-1.5 self-start rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} /> Refresh
+        </button>
       </div>
 
-      {/* 4 Compact Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {statCards.map((card) => {
+      {data?.postsError && (
+        <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          <AlertTriangle className="h-4 w-4" /> {data.postsError}
+        </div>
+      )}
+
+      {/* OVERVIEW CARDS */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        {cards.map((card) => {
           const Icon = card.icon;
           return (
             <Link
               key={card.title}
               to={card.link}
-              className="bg-white border border-slate-200 rounded-xl p-3 relative overflow-hidden shadow-2xs hover:border-slate-300 transition block group"
+              className="group rounded-xl border border-slate-200 bg-white p-3 transition hover:border-slate-300 hover:shadow-sm"
             >
-              <div className={`absolute top-0 left-0 right-0 h-0.5 ${card.accent}`} />
               <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    {card.title}
-                  </p>
-                  <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
-                    {loading ? "—" : card.value}
-                  </h3>
-                  <p className="text-[10px] text-slate-400 font-medium truncate mt-0.5">
-                    {card.subtext}
-                  </p>
-                </div>
-                <div
-                  className={`w-8 h-8 rounded-lg ${card.iconBg} flex items-center justify-center shrink-0 group-hover:scale-105 transition`}
-                >
-                  <Icon className={`w-4 h-4 ${card.iconColor}`} />
-                </div>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{card.title}</p>
+                <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${card.tone}`}>
+                  <Icon className="h-3.5 w-3.5" />
+                </span>
               </div>
+              <p className="mt-2 text-xl font-bold tabular-nums text-slate-900">
+                {loading ? (
+                  <span className="inline-block h-6 w-12 animate-pulse rounded bg-slate-200" />
+                ) : typeof card.value === "number" ? (
+                  card.value.toLocaleString()
+                ) : (
+                  card.value
+                )}
+              </p>
             </Link>
           );
         })}
       </div>
 
-      {/* 4 Compact Quick Actions */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        {quickActions.map((qa) => {
-          const Icon = qa.icon;
+      {/* QUICK ACTIONS */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {quickActions.map((action) => {
+          const Icon = action.icon;
           return (
-            <button
-              key={qa.label}
-              onClick={qa.action}
-              className={`p-2.5 rounded-xl text-left transition shadow-2xs flex items-center gap-2.5 ${qa.color}`}
+            <Link
+              key={action.label}
+              to={action.to}
+              className={`flex items-center gap-3 rounded-xl p-3 transition ${
+                action.primary
+                  ? "bg-[#071923] text-white hover:bg-[#0b2633]"
+                  : "border border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
+              }`}
             >
-              <div className="w-7 h-7 rounded-lg bg-slate-100/10 flex items-center justify-center shrink-0">
-                <Icon className="w-3.5 h-3.5" />
-              </div>
-              <div className="min-w-0">
-                <p className="font-bold text-xs leading-tight truncate">{qa.label}</p>
-                <p className="text-[10px] opacity-75 truncate">{qa.desc}</p>
-              </div>
-            </button>
+              <span
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                  action.primary ? "bg-white/10" : "bg-slate-100"
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-xs font-semibold">{action.label}</span>
+                <span className={`block truncate text-[10px] ${action.primary ? "text-slate-300" : "text-slate-500"}`}>
+                  {action.desc}
+                </span>
+              </span>
+            </Link>
           );
         })}
       </div>
 
-      {/* 2-Column: Realtime Scheduling & Signals (Left) + Recent Blog Posts (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Left Column: Realtime Scheduling & SEO Signals */}
-        <div className="space-y-3">
-          {/* Scheduling & Publish Pipeline Card */}
-          <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs">
-            <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
-              <div className="flex items-center gap-1.5">
-                <Clock className="w-4 h-4 text-cyan-600" />
-                <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider">
-                  Publish & Sitemap Sync
-                </h3>
-              </div>
-              <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
-                Live Auto-Sync
-              </span>
-            </div>
-
-            <div className="divide-y divide-slate-100 text-xs mt-1">
-              <div className="py-2 flex items-center justify-between">
-                <span className="text-slate-500">Scheduled Trigger</span>
-                <span className="font-mono text-[11px] font-semibold text-slate-800">
-                  Exact Date/Time Match
-                </span>
-              </div>
-              <div className="py-2 flex items-center justify-between">
-                <span className="text-slate-500">Sitemap Action</span>
-                <span className="font-mono text-[11px] font-semibold text-emerald-600">
-                  Instant Append & Ping
-                </span>
-              </div>
-              <div className="py-2 flex items-center justify-between">
-                <span className="text-slate-500">Google / Bing Ping</span>
-                <span className="font-mono text-[11px] font-semibold text-[#0796A8]">
-                  IndexNow Active
-                </span>
-              </div>
-              <div className="py-2 flex items-center justify-between">
-                <span className="text-slate-500">Canonical Enforcement</span>
-                <span className="font-mono text-[11px] font-semibold text-violet-600">
-                  Self-Referencing
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* SEO Health Snapshot */}
-          <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs">
-            <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
-              <div className="flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider">
-                  SEO & Indexing Health
-                </h3>
-              </div>
-              <Link to="/admin/seo" className="text-[11px] font-semibold text-[#0796A8] hover:underline">
-                Details →
-              </Link>
-            </div>
-
-            <div className="divide-y divide-slate-100 text-xs mt-1">
-              <div className="py-2 flex items-center justify-between">
-                <span className="text-slate-500">Indexed Routes</span>
-                <span className="font-mono text-[11px] font-bold text-slate-900">67 URLs</span>
-              </div>
-              <div className="py-2 flex items-center justify-between">
-                <span className="text-slate-500">Ahrefs Score</span>
-                <span className="font-mono text-[11px] font-bold text-emerald-600">92 / 100</span>
-              </div>
-              <div className="py-2 flex items-center justify-between">
-                <span className="text-slate-500">24h Impressions</span>
-                <span className="font-mono text-[11px] font-bold text-slate-900">1,640+</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Column: Recent Blog Posts Table with Schedule & Publish Times */}
-        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
-          <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-            <div>
-              <h2 className="font-bold text-xs sm:text-sm text-slate-900 uppercase tracking-wider">
-                Recent Articles & Schedule Tracking
-              </h2>
-            </div>
-            <Link
-              to="/admin/posts"
-              className="text-[11px] font-semibold text-[#0796A8] hover:underline flex items-center gap-1"
-            >
-              View All Posts <ArrowRight className="w-3 h-3" />
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        {/* RECENT POSTS */}
+        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+            <h2 className="text-sm font-bold text-slate-900">Recent posts</h2>
+            <Link to="/admin/posts" className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#07899a] hover:underline">
+              All posts <ArrowRight className="h-3 w-3" />
             </Link>
           </div>
-
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500 font-semibold border-b border-slate-200">
-                  <th className="py-2.5 px-3">Title</th>
-                  <th className="py-2.5 px-2">Category</th>
-                  <th className="py-2.5 px-2 text-center">Status</th>
-                  <th className="py-2.5 px-2 text-center">Date / Schedule</th>
-                  <th className="py-2.5 px-2 text-center">Views</th>
-                  <th className="py-2.5 px-3 text-right">Actions</th>
+                <tr className="border-b border-slate-100 bg-slate-50 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  <th className="px-4 py-2">Title</th>
+                  <th className="px-2 py-2 text-center">Status</th>
+                  <th className="px-2 py-2 text-center">Views</th>
+                  <th className="px-4 py-2 text-right">Updated</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {loading && (
-                  <tr>
-                    <td colSpan={6} className="py-8 text-center text-slate-400 text-xs">
-                      Loading articles...
-                    </td>
-                  </tr>
-                )}
-
+                {loading &&
+                  Array.from({ length: 5 }).map((_, index) => (
+                    <tr key={index}>
+                      <td colSpan={4} className="px-4 py-3">
+                        <div className="h-3 w-3/4 animate-pulse rounded bg-slate-200" />
+                      </td>
+                    </tr>
+                  ))}
                 {!loading && recentPosts.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-slate-400 text-xs">
-                      No blog posts found.
+                    <td colSpan={4} className="px-4 py-8 text-center text-slate-400">
+                      No posts yet.{" "}
+                      <Link to="/admin/posts/new" className="font-semibold text-[#07899a]">
+                        Write the first one
+                      </Link>
                     </td>
                   </tr>
                 )}
-
-                {!loading &&
-                  recentPosts.map((post) => {
-                    const id = post._id || post.id;
-                    const catName =
-                      post.category?.name ||
-                      (typeof post.category === "string" ? post.category : "Web Dev");
-                    const isScheduled = post.status === "scheduled" || Boolean(post.scheduledAt);
-                    const timeDisplay = isScheduled && post.scheduledAt
-                      ? `Sched: ${fmtDateTime(post.scheduledAt)}`
-                      : fmtDateTime(post.publishedAt || post.createdAt || post.date);
-
-                    return (
-                      <tr key={id} className="hover:bg-slate-50/70 transition">
-                        <td className="py-2.5 px-3 font-medium text-slate-900 max-w-[200px] truncate">
+                {recentPosts.map((post) => {
+                  const status = getStatus(post);
+                  return (
+                    <tr key={post._id || post.id || post.slug} className="hover:bg-slate-50/70">
+                      <td className="max-w-[320px] px-4 py-2">
+                        <Link
+                          to={`/admin/posts/edit/${post._id || post.id}`}
+                          className="block truncate font-semibold text-slate-800 hover:text-[#07899a]"
+                        >
                           {post.title || "Untitled"}
-                        </td>
-                        <td className="py-2.5 px-2 text-slate-500 text-[11px] truncate max-w-[100px]">
-                          {catName}
-                        </td>
-                        <td className="py-2.5 px-2 text-center">
-                          <span
-                            className={`inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold capitalize ${statusBadge(
-                              post.status,
-                              post.scheduledAt
-                            )}`}
-                          >
-                            {post.status || "draft"}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-2 text-center font-mono text-[10px] text-slate-500 whitespace-nowrap">
-                          {timeDisplay}
-                        </td>
-                        <td className="py-2.5 px-2 text-center font-mono text-[11px] text-slate-600">
-                          {post.views || 0}
-                        </td>
-                        <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1.5">
-                            {post.slug && (
-                              <a
-                                href={`/blog/${post.slug}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                title="Live Preview"
-                                className="p-1 rounded text-slate-400 hover:text-[#0796A8] transition"
-                              >
-                                <Eye className="w-3.5 h-3.5" />
-                              </a>
-                            )}
-                            <Link
-                              to={`/admin/posts/edit/${id}`}
-                              className="text-xs font-semibold text-[#0796A8] hover:underline"
-                            >
-                              Edit
-                            </Link>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                        </Link>
+                        <span className="block truncate text-[10px] text-slate-400">{post.category?.name || "Uncategorized"}</span>
+                      </td>
+                      <td className="px-2 py-2 text-center">
+                        <span className={`inline-flex rounded border px-2 py-0.5 text-[10px] font-semibold capitalize ${STATUS_CLASS[status]}`}>
+                          {status}
+                        </span>
+                      </td>
+                      <td className="px-2 py-2 text-center font-mono text-[11px] text-slate-600">
+                        {(Number(post.views) || 0).toLocaleString()}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-2 text-right text-[11px] text-slate-500">
+                        {formatDateTime(post.updatedAt || post.createdAt)}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
-        </div>
-      </div>
+        </section>
 
-      {/* Mini System Footer Strip */}
-      <div className="bg-[#071923] text-slate-400 rounded-xl px-3 py-2 text-[11px] flex flex-col sm:flex-row items-center justify-between gap-2 border border-white/5">
-        <div className="flex items-center gap-2">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="text-white font-semibold">DevZore Engine</span>
-          <span className="text-slate-500">•</span>
-          <span>67 Static Routes SSR</span>
-        </div>
-        <div className="flex items-center gap-3 text-slate-400 font-mono text-[10px]">
-          <span>Sitemap: 67 URLs</span>
-          <span>robots: /admin blocked</span>
+        <div className="space-y-4">
+          {/* TOP POSTS */}
+          <section className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                <TrendingUp className="h-4 w-4 text-[#0796A8]" /> Top posts
+              </h2>
+              <Link to="/admin/analytics" className="text-[11px] font-semibold text-[#07899a] hover:underline">
+                <BarChart3 className="inline h-3 w-3" /> Analytics
+              </Link>
+            </div>
+            {topPosts.length === 0 ? (
+              <p className="text-[11px] text-slate-400">{loading ? "Loading..." : "No published posts yet."}</p>
+            ) : (
+              <ol className="space-y-2">
+                {topPosts.map((post, index) => {
+                  const max = Number(topPosts[0].views) || 1;
+                  const views = Number(post.views) || 0;
+                  return (
+                    <li key={post._id || post.slug}>
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="truncate font-medium text-slate-700">
+                          {index + 1}. {post.title}
+                        </span>
+                        <span className="shrink-0 font-mono text-slate-500">{views.toLocaleString()}</span>
+                      </div>
+                      <div className="mt-1 h-1 overflow-hidden rounded-full bg-slate-100">
+                        <div className="h-full rounded-full bg-[#0796A8]" style={{ width: `${Math.max(4, (views / max) * 100)}%` }} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </section>
+
+          {/* NEEDS ATTENTION */}
+          <section className="rounded-xl border border-slate-200 bg-white p-4">
+            <h2 className="mb-1 flex items-center gap-1.5 text-sm font-bold text-slate-900">
+              <AlertTriangle className="h-4 w-4 text-amber-500" /> SEO / AEO gaps
+            </h2>
+            <p className="mb-3 text-[11px] text-slate-500">Published posts missing search & answer-engine fields.</p>
+            {needsAttention.length === 0 ? (
+              <p className="text-[11px] text-slate-400">{loading ? "Loading..." : hasSeoFields ? "All published posts are complete." : "SEO fields are not included in the post list response."}</p>
+            ) : (
+              <ul className="space-y-2">
+                {needsAttention.map(({ post, issues }) => (
+                  <li key={post._id || post.slug}>
+                    <Link
+                      to={`/admin/posts/edit/${post._id || post.id}`}
+                      className="block truncate text-[11px] font-semibold text-slate-700 hover:text-[#07899a]"
+                    >
+                      {post.title}
+                    </Link>
+                    <p className="text-[10px] text-amber-700">Missing: {issues.join(", ")}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
       </div>
     </div>

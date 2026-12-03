@@ -33,5 +33,26 @@ Allow: /
 User-agent: Applebot-Extended
 Allow: /
 
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /thank-you
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /thank-you
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: Perplexity-User
+Allow: /
+
+# AI summary of the company for LLMs: https://devzore.com/llms.txt
+
 # Sitemap
 Sitemap: https://devzore.com/sitemap.xml
+Sitemap: https://devzore.com/blog-sitemap.xml

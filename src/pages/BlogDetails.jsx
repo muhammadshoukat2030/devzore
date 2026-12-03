@@ -25,11 +25,13 @@ import {
   Globe,
   Home,
   Layers,
+  Link2,
   Megaphone,
   MessageCircle,
   Rocket,
   Search,
   Send,
+  Share2,
   Smartphone,
   User,
 } from "lucide-react";
@@ -38,6 +40,11 @@ import postService from "../services/postService";
 import commentService from "../services/commentService";
 import SEO from "../components/SEO";
 import fallbackPosts from "../data/blogPosts.json";
+import {
+  buildMediaUrl,
+  getStoredImageId,
+  normalizeMediaUrl,
+} from "../utils/mediaUrl";
 
 // ======================================================
 // CONFIG
@@ -157,161 +164,13 @@ const getImageApiBase = () => {
 };
 
 // ======================================================
-// EXTRACT GOOGLE DRIVE FILE ID
-// ======================================================
-
-const extractGoogleDriveFileId = (
-  value = ""
-) => {
-  if (
-    !value ||
-    typeof value !== "string"
-  ) {
-    return "";
-  }
-
-  const url = value.trim();
-
-  if (!url) {
-    return "";
-  }
-
-  // ----------------------------------------------
-  // DevZore backend proxy URL
-  // /api/upload/image/FILE_ID
-  // ----------------------------------------------
-
-  const proxyMatch =
-    url.match(
-      /\/api\/upload\/image\/([a-zA-Z0-9_-]+)/i
-    );
-
-  if (proxyMatch?.[1]) {
-    return proxyMatch[1];
-  }
-
-  // ----------------------------------------------
-  // drive.google.com/file/d/FILE_ID/view
-  // ----------------------------------------------
-
-  const driveFileMatch =
-    url.match(
-      /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i
-    );
-
-  if (driveFileMatch?.[1]) {
-    return driveFileMatch[1];
-  }
-
-  // ----------------------------------------------
-  // drive.google.com/uc?...&id=FILE_ID
-  // drive.usercontent.google.com/...id=FILE_ID
-  // ----------------------------------------------
-
-  if (
-    url.includes(
-      "drive.google.com"
-    ) ||
-    url.includes(
-      "drive.usercontent.google.com"
-    )
-  ) {
-    const queryMatch =
-      url.match(
-        /[?&]id=([a-zA-Z0-9_-]+)/i
-      );
-
-    if (queryMatch?.[1]) {
-      return queryMatch[1];
-    }
-  }
-
-  return "";
-};
-
-// ======================================================
-// CREATE STABLE IMAGE URL
-// ======================================================
-
-const createStableImageUrl = (
-  fileId
-) => {
-  if (!fileId) {
-    return "";
-  }
-
-  return `${getImageApiBase()}/api/upload/image/${encodeURIComponent(
-    fileId
-  )}`;
-};
-
-// ======================================================
 // NORMALIZE IMAGE URL
+// Old file links and proxy URLs map straight to the
+// MongoDB media route (see utils/mediaUrl.js).
 // ======================================================
 
-const normalizeImageUrl = (
-  value = ""
-) => {
-  if (
-    !value ||
-    typeof value !== "string"
-  ) {
-    return "";
-  }
-
-  const url = value.trim();
-
-  if (!url) {
-    return "";
-  }
-
-  /*
-   * blob: URLs sirf temporary preview ke liye
-   * hote hain. Published article mein ideally
-   * nahi hone chahiye.
-   */
-
-  if (
-    url.startsWith("blob:")
-  ) {
-    return url;
-  }
-
-  /*
-   * Google Drive ya purana DevZore proxy URL
-   * mila to file ID nikal kar current
-   * environment ka stable backend URL banao.
-   */
-
-  const driveFileId =
-    extractGoogleDriveFileId(
-      url
-    );
-
-  if (driveFileId) {
-    return createStableImageUrl(
-      driveFileId
-    );
-  }
-
-  /*
-   * Relative DevZore image proxy.
-   */
-
-  if (
-    url.startsWith(
-      "/api/upload/image/"
-    )
-  ) {
-    return `${getImageApiBase()}${url}`;
-  }
-
-  /*
-   * Normal external image URL ko as-is rehne do.
-   */
-
-  return url;
-};
+const normalizeImageUrl = (value = "") =>
+  normalizeMediaUrl(value, getImageApiBase());
 
 // ======================================================
 // COVER IMAGE
@@ -751,14 +610,18 @@ const prepareArticleContent = (
             image.getAttribute(
               "data-public-id"
             ) ||
-            extractGoogleDriveFileId(
+            getStoredImageId(
               currentSrc
             );
 
           const fixedSrc =
             publicId
-              ? createStableImageUrl(
-                  publicId
+              ? buildMediaUrl(
+                  publicId,
+                  getImageApiBase()
+                ) ||
+                normalizeImageUrl(
+                  currentSrc
                 )
               : normalizeImageUrl(
                   currentSrc
@@ -838,7 +701,15 @@ const prepareArticleContent = (
             return;
           }
 
+          // Own-domain links: open in the same tab, no rel.
           if (
+            /^https?:\/\/(www\.)?devzore\.com(\/|$|\?|#)/i.test(
+              href
+            )
+          ) {
+            anchor.removeAttribute("target");
+            anchor.removeAttribute("rel");
+          } else if (
             /^https?:\/\//i.test(
               href
             )
@@ -2544,6 +2415,47 @@ const BlogDetails = () => {
                       preparedArticle.html,
                   }}
                 />
+
+                {/* SHARE THIS ARTICLE */}
+                <nav
+                  aria-label="Share this article"
+                  className="mt-10 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-6"
+                >
+                  <span className="mr-1 inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-700">
+                    <Share2 size={14} aria-hidden="true" />
+                    Share
+                  </span>
+                  {[
+                    { label: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(seo.canonicalUrl)}` },
+                    { label: "X", href: `https://twitter.com/intent/tweet?url=${encodeURIComponent(seo.canonicalUrl)}&text=${encodeURIComponent(seo.title)}` },
+                    { label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(seo.canonicalUrl)}` },
+                    { label: "WhatsApp", href: `https://wa.me/?text=${encodeURIComponent(`${seo.title} ${seo.canonicalUrl}`)}` },
+                  ].map((item) => (
+                    <a
+                      key={item.label}
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Share on ${item.label}`}
+                      className="inline-flex min-h-[36px] items-center rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 transition-colors duration-200 hover:border-[#07899a] hover:text-[#07899a]"
+                    >
+                      {item.label}
+                    </a>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard
+                        ?.writeText(seo.canonicalUrl)
+                        .then(() => toast.success("Link copied"))
+                        .catch(() => toast.error("Could not copy the link"));
+                    }}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 transition-colors duration-200 hover:border-[#07899a] hover:text-[#07899a]"
+                  >
+                    <Link2 size={14} aria-hidden="true" />
+                    Copy link
+                  </button>
+                </nav>
 
                 {/* AUTHOR CREDIBILITY BLOCK (E-E-A-T) */}
                 <section className="mt-12 border-t border-slate-200 pt-7">

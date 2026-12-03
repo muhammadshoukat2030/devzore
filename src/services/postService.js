@@ -543,6 +543,187 @@ const toggleFeatured = async (
 };
 
 // ======================================================
+// ALL ADMIN POSTS (client-side search / dashboard)
+// ======================================================
+
+/*
+ * Pages through GET /posts/admin/all (100 per page) and
+ * returns every post. Used by the dashboard and the
+ * posts list for instant client-side filtering.
+ */
+const getAllAdminPosts = async ({
+  status = "",
+  search = "",
+  maxPages = 30,
+} = {}) => {
+  const extract = (response) => {
+    if (Array.isArray(response)) return response;
+    if (Array.isArray(response?.data)) return response.data;
+    if (Array.isArray(response?.posts)) return response.posts;
+    if (Array.isArray(response?.data?.posts)) return response.data.posts;
+    return [];
+  };
+
+  const all = [];
+  const seen = new Set();
+  let page = 1;
+  let pages = 1;
+
+  do {
+    const response = await getAdminPosts(page, 100, status, search);
+    const list = extract(response);
+
+    list.forEach((post) => {
+      const key = post?._id || post?.id || post?.slug;
+
+      if (key && seen.has(key)) {
+        return;
+      }
+
+      if (key) {
+        seen.add(key);
+      }
+
+      all.push(post);
+    });
+
+    pages = Math.max(
+      1,
+      Number(response?.pagination?.pages) ||
+        Number(response?.data?.pagination?.pages) ||
+        1
+    );
+
+    if (list.length === 0) {
+      break;
+    }
+
+    page += 1;
+  } while (page <= pages && page <= maxPages);
+
+  return all;
+};
+
+// ======================================================
+// BUILD / NORMALIZE POST PAYLOAD
+// ======================================================
+
+const SEO_LIMITS = Object.freeze({
+  seoTitle: 70,
+  seoDescription: 160,
+  directAnswer: 600,
+  faqQuestion: 200,
+  faqAnswer: 1000,
+  faqs: 20,
+});
+
+const cleanString = (value, max) => {
+  const text = String(value ?? "").trim();
+  return max ? text.slice(0, max) : text;
+};
+
+const toIdString = (value) => {
+  if (!value) return "";
+  if (typeof value === "object") {
+    return String(value._id || value.id || "");
+  }
+  return String(value);
+};
+
+/*
+ * Produces the exact payload accepted by POST /posts and
+ * PUT /posts/:id from a loose post-like object.
+ */
+const buildPostPayload = (post = {}) => {
+  const tags = Array.isArray(post.tags)
+    ? post.tags
+    : String(post.tags || "").split(",");
+
+  const seoKeywords = Array.isArray(post.seoKeywords)
+    ? post.seoKeywords.join(", ")
+    : post.seoKeywords;
+
+  const faqs = (Array.isArray(post.faqs) ? post.faqs : [])
+    .map((faq) => ({
+      question: cleanString(faq?.question, SEO_LIMITS.faqQuestion),
+      answer: cleanString(faq?.answer, SEO_LIMITS.faqAnswer),
+    }))
+    .filter((faq) => faq.question && faq.answer)
+    .slice(0, SEO_LIMITS.faqs);
+
+  const status = ["draft", "published", "scheduled"].includes(post.status)
+    ? post.status
+    : "draft";
+
+  let scheduledAt = null;
+
+  if (status === "scheduled" && post.scheduledAt) {
+    const date = new Date(post.scheduledAt);
+    scheduledAt = Number.isNaN(date.getTime()) ? null : date.toISOString();
+  }
+
+  return {
+    title: cleanString(post.title),
+    slug: cleanString(post.slug),
+    excerpt: cleanString(post.excerpt),
+    content: String(post.content || ""),
+    coverImage: cleanString(post.coverImage),
+    coverImagePublicId: cleanString(post.coverImagePublicId),
+    coverImageAlt: cleanString(post.coverImageAlt),
+    category: toIdString(post.category),
+    tags: [
+      ...new Set(
+        tags
+          .map((tag) => String(tag || "").trim().toLowerCase())
+          .filter(Boolean)
+      ),
+    ],
+    status,
+    scheduledAt,
+    featured: Boolean(post.featured),
+    seoTitle: cleanString(post.seoTitle, SEO_LIMITS.seoTitle),
+    seoDescription: cleanString(post.seoDescription, SEO_LIMITS.seoDescription),
+    seoKeywords: String(seoKeywords || "")
+      .split(",")
+      .map((keyword) => keyword.trim())
+      .filter(Boolean)
+      .join(", "),
+    canonicalUrl: cleanString(post.canonicalUrl),
+    ogImage: cleanString(post.ogImage),
+    noindex: Boolean(post.noindex),
+    directAnswer: cleanString(post.directAnswer, SEO_LIMITS.directAnswer),
+    faqs,
+  };
+};
+
+// ======================================================
+// UPDATE STATUS ONLY
+// ======================================================
+
+/*
+ * PUT /posts/:id requires the full post, so the current
+ * post is loaded first and re-sent with the new status.
+ */
+const updatePostStatus = async (id, status) => {
+  const response = await getAdminPostById(id);
+
+  const post =
+    response?.data?.post || response?.data || response?.post || response;
+
+  if (!post || !(post._id || post.id)) {
+    throw new Error("Post not found.");
+  }
+
+  const payload = buildPostPayload({
+    ...post,
+    status,
+    scheduledAt: status === "scheduled" ? post.scheduledAt : null,
+  });
+
+  return updatePost(id, payload);
+};
+
+// ======================================================
 // SERVICE
 // ======================================================
 
@@ -564,6 +745,12 @@ const postService = {
   updatePost,
   deletePost,
   toggleFeatured,
+  getAllAdminPosts,
+  updatePostStatus,
+
+  // HELPERS
+  buildPostPayload,
+  SEO_LIMITS,
 };
 
 export default postService;

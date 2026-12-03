@@ -23,6 +23,7 @@ import {
 import postService from "../services/postService";
 import fallbackPosts from "../data/blogPostsSummary.json";
 import SEO from "../components/SEO";
+import { normalizeMediaUrl } from "../utils/mediaUrl";
 
 // ======================================================
 // CONFIG
@@ -112,160 +113,13 @@ const getImageApiBase = () => {
 };
 
 // ======================================================
-// EXTRACT GOOGLE DRIVE FILE ID
-// ======================================================
-
-const extractGoogleDriveFileId = (
-  value = ""
-) => {
-  if (
-    !value ||
-    typeof value !== "string"
-  ) {
-    return "";
-  }
-
-  const url =
-    value.trim();
-
-  if (!url) {
-    return "";
-  }
-
-  // --------------------------------------------------
-  // DevZore backend proxy
-  //
-  // localhost:5000/api/upload/image/FILE_ID
-  //
-  // OR
-  //
-  // devzore-backend.vercel.app/api/upload/image/FILE_ID
-  // --------------------------------------------------
-
-  const proxyMatch =
-    url.match(
-      /\/api\/upload\/image\/([a-zA-Z0-9_-]+)/i
-    );
-
-  if (proxyMatch?.[1]) {
-    return proxyMatch[1];
-  }
-
-  // --------------------------------------------------
-  // Google Drive file URL
-  //
-  // drive.google.com/file/d/FILE_ID/view
-  // --------------------------------------------------
-
-  const driveFileMatch =
-    url.match(
-      /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i
-    );
-
-  if (
-    driveFileMatch?.[1]
-  ) {
-    return driveFileMatch[1];
-  }
-
-  // --------------------------------------------------
-  // Google Drive / Google user content ?id=
-  // --------------------------------------------------
-
-  if (
-    url.includes(
-      "drive.google.com"
-    ) ||
-    url.includes(
-      "drive.usercontent.google.com"
-    )
-  ) {
-    const idMatch =
-      url.match(
-        /[?&]id=([a-zA-Z0-9_-]+)/i
-      );
-
-    if (idMatch?.[1]) {
-      return idMatch[1];
-    }
-  }
-
-  return "";
-};
-
-// ======================================================
-// STABLE BACKEND IMAGE URL
-// ======================================================
-
-const createStableImageUrl = (
-  fileId
-) => {
-  if (!fileId) {
-    return "";
-  }
-
-  return `${getImageApiBase()}/api/upload/image/${encodeURIComponent(
-    fileId
-  )}`;
-};
-
-// ======================================================
 // NORMALIZE IMAGE URL
+// Old file links and proxy URLs map straight to the
+// MongoDB media route (see utils/mediaUrl.js).
 // ======================================================
 
-const normalizeImageUrl = (
-  value = ""
-) => {
-  if (
-    !value ||
-    typeof value !== "string"
-  ) {
-    return "";
-  }
-
-  const url =
-    value.trim();
-
-  if (!url) {
-    return "";
-  }
-
-  /*
-   * Google Drive URL ya purana backend
-   * proxy URL ho to file ID nikaal kar
-   * current environment ka backend
-   * image endpoint use karo.
-   */
-
-  const fileId =
-    extractGoogleDriveFileId(
-      url
-    );
-
-  if (fileId) {
-    return createStableImageUrl(
-      fileId
-    );
-  }
-
-  /*
-   * Relative backend image URL.
-   */
-
-  if (
-    url.startsWith(
-      "/api/upload/image/"
-    )
-  ) {
-    return `${getImageApiBase()}${url}`;
-  }
-
-  /*
-   * Normal external URL.
-   */
-
-  return url;
-};
+const normalizeImageUrl = (value = "") =>
+  normalizeMediaUrl(value, getImageApiBase());
 
 // ======================================================
 // BLOG IMAGE

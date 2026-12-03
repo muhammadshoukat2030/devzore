@@ -11,10 +11,11 @@ const DEFAULT_LOCAL_API_URL =
 const DEFAULT_TIMEOUT = 20000; // 20 sec
 
 /*
- * Google Drive image upload/compression mein
- * normal API request se zyada time lag sakta hai.
+ * Multipart image uploads (POST /media) are resized and
+ * converted to WebP on the server, which takes longer
+ * than a normal JSON request.
  */
-const UPLOAD_TIMEOUT = 60000; // 60 sec
+const UPLOAD_TIMEOUT = 90000; // 90 sec
 
 const MAX_GET_RETRIES = 2;
 
@@ -238,11 +239,17 @@ api.interceptors.request.use(
       );
 
       /*
-       * Google Drive upload ko slightly longer
-       * timeout.
+       * Image uploads get a longer timeout
+       * unless the caller set a custom one.
        */
-      config.timeout =
-        UPLOAD_TIMEOUT;
+      if (
+        !config.timeout ||
+        config.timeout ===
+          DEFAULT_TIMEOUT
+      ) {
+        config.timeout =
+          UPLOAD_TIMEOUT;
+      }
 
       debugLog(
         `📦 FormData request → ${method} ${config.url}`
@@ -539,33 +546,10 @@ api.interceptors.response.use(
     }
 
     // ----------------------------------------------
-    // GOOGLE DRIVE AUTH
-    // ----------------------------------------------
-
-    if (
-      status === 503 &&
-      error?.response?.data
-        ?.code ===
-        "GOOGLE_DRIVE_AUTH_REQUIRED"
-    ) {
-      debugError(
-        "❌ Google Drive authorization needs renewal."
-      );
-
-      error.message =
-        error?.response?.data
-          ?.message ||
-        "Google Drive needs to be reconnected.";
-    }
-
-    // ----------------------------------------------
     // SERVER ERRORS
     // ----------------------------------------------
 
-    if (
-      status >= 500 &&
-      status !== 503
-    ) {
+    if (status >= 500) {
       debugError(
         `❌ Server error ${status} → ${method} ${url}`,
         error.response?.data

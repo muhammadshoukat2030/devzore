@@ -151,14 +151,17 @@ export default function SEO({
     setMetaTag('meta[property="og:description"]', "property", "og:description", safeDescription);
     setMetaTag('meta[property="og:url"]', "property", "og:url", safeCanonical);
     setMetaTag('meta[property="og:image"]', "property", "og:image", safeImage);
+    setMetaTag('meta[property="og:image:alt"]', "property", "og:image:alt", safeTitle);
+    setMetaTag('meta[property="og:locale"]', "property", "og:locale", "en_US");
 
     // 7. Twitter tags
     setMetaTag('meta[name="twitter:card"]', "name", "twitter:card", "summary_large_image");
-    setMetaTag('meta[name="twitter:site"]', "name", "twitter:site", "@devzore");
-    setMetaTag('meta[name="twitter:creator"]', "name", "twitter:creator", "@muhammadshoukat");
     setMetaTag('meta[name="twitter:title"]', "name", "twitter:title", safeTitle);
     setMetaTag('meta[name="twitter:description"]', "name", "twitter:description", safeDescription);
     setMetaTag('meta[name="twitter:image"]', "name", "twitter:image", safeImage);
+    setMetaTag('meta[name="twitter:image:alt"]', "name", "twitter:image:alt", safeTitle);
+    // No verified X/Twitter account yet: drop handle tags left by older builds.
+    document.querySelectorAll('meta[name="twitter:site"], meta[name="twitter:creator"]').forEach((el) => el.remove());
 
     // 8. Article dates
     if (ogType === "article") {
@@ -169,6 +172,9 @@ export default function SEO({
         setMetaTag('meta[property="article:modified_time"]', "property", "article:modified_time", new Date(modifiedTime).toISOString());
       }
       setMetaTag('meta[property="article:author"]', "property", "article:author", "Muhammad Shoukat");
+    } else {
+      // Don't leak article tags from a previously viewed blog post.
+      document.querySelectorAll('meta[property^="article:"]').forEach((el) => el.remove());
     }
 
     // 9. Structured Data JSON-LD
@@ -183,6 +189,9 @@ export default function SEO({
         document.head.appendChild(schemaScript);
       }
       schemaScript.textContent = JSON.stringify(schemas.length === 1 ? schemas[0] : schemas);
+    } else {
+      // Remove page schema left over from the previous route (client-side navigation).
+      document.getElementById("client-seo-schema")?.remove();
     }
   }, [safeTitle, safeDescription, safeCanonical, safeImage, ogType, author, robots, keywords, publishedTime, modifiedTime, schema, jsonLd]);
 

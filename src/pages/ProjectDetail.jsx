@@ -17,6 +17,46 @@ import { projectsData } from "../data/projectsData";
 import SEO from "../components/SEO";
 import ProjectBriefCTA from "../components/ProjectBriefCTA";
 
+// Groups a project's technologies into architecture layers.
+const STACK_LAYERS = [
+  { name: "Frontend & UI", match: /react|next|vue|tailwind|css|html|tensorflow|three|framer/i },
+  { name: "Backend & API", match: /node|express|nest|api|socket|stripe|paypal|auth|jwt/i },
+  { name: "Data & Storage", match: /mongo|postgres|mysql|redis|firebase|supabase|prisma/i },
+];
+
+const groupStack = (technologies = []) => {
+  const layers = STACK_LAYERS.map((layer) => ({ name: layer.name, items: [] }));
+  const other = { name: "Delivery & Integrations", items: [] };
+
+  technologies.forEach((tech) => {
+    const index = STACK_LAYERS.findIndex((layer) => layer.match.test(tech));
+    (index >= 0 ? layers[index] : other).items.push(tech);
+  });
+
+  return [...layers, other].filter((layer) => layer.items.length > 0);
+};
+
+const CASE_STUDY_SECTIONS = [
+  { id: "problem", label: "Problem" },
+  { id: "solution", label: "Solution" },
+  { id: "architecture", label: "Architecture" },
+  { id: "outcomes", label: "Outcomes" },
+  { id: "tech-stack", label: "Tech Stack" },
+];
+
+const SectionLabel = ({ children, light = false }) => (
+  <div
+    className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider mb-3 ${
+      light
+        ? "bg-white/[0.08] text-[#22bdca] border border-white/[0.12]"
+        : "bg-[#071923]/5 text-[#0796A8] border border-[#0796A8]/20"
+    }`}
+  >
+    <span className="w-1.5 h-1.5 rounded-full bg-[#18bdcb]" />
+    {children}
+  </div>
+);
+
 export default function ProjectDetail() {
   const { slug } = useParams();
   const effectiveSlug = slug;
@@ -38,19 +78,6 @@ export default function ProjectDetail() {
       "linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px)",
     backgroundSize: "52px 52px",
   };
-
-  const SectionLabel = ({ children, light = false }) => (
-    <div
-      className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider mb-3 ${
-        light
-          ? "bg-white/[0.08] text-[#22bdca] border border-white/[0.12]"
-          : "bg-[#071923]/5 text-[#0796A8] border border-[#0796A8]/20"
-      }`}
-    >
-      <span className="w-1.5 h-1.5 rounded-full bg-[#18bdcb]" />
-      {children}
-    </div>
-  );
 
   const relatedProjects = projectsData
     .filter((p) => p.slug !== project.slug)
@@ -98,11 +125,21 @@ export default function ProjectDetail() {
       "@type": "WebPage",
       "@id": `https://devzore.com/projects/${project.slug}`,
     },
+    // "Thing" + Service instead of SoftwareApplication: SoftwareApplication
+    // requires offers/aggregateRating, which a case study can't honestly supply.
     about: {
-      "@type": "SoftwareApplication",
+      "@type": "Thing",
       name: project.title,
-      applicationCategory: project.category,
-      operatingSystem: "Web",
+      description: project.systemType || project.category,
+    },
+    mentions: {
+      "@type": "Service",
+      name: project.category,
+      provider: {
+        "@type": "Organization",
+        name: "DevZore",
+        url: "https://devzore.com",
+      },
     },
   };
 
@@ -233,10 +270,30 @@ export default function ProjectDetail() {
           </div>
         </section>
 
+        {/* CASE STUDY CONTENTS: jump links to each part of the story */}
+        <nav
+          aria-label="Case study sections"
+          className="bg-white border-b border-slate-200"
+        >
+          <ol className="max-w-6xl mx-auto px-5 sm:px-6 flex gap-1.5 overflow-x-auto py-3 text-xs sm:text-[13px] font-semibold">
+            {CASE_STUDY_SECTIONS.map((section, index) => (
+              <li key={section.id} className="shrink-0">
+                <a
+                  href={`#${section.id}`}
+                  className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-slate-600 hover:bg-[#edf4f5] hover:text-[#07899a] transition-colors"
+                >
+                  <span className="text-[#0796A8]">{String(index + 1).padStart(2, "0")}</span>
+                  {section.label}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
         {/* ========================================================================= */}
-        {/* SECTION 2: VISUAL PREVIEW & THE BUSINESS CHALLENGE (CRISP CLEAN WHITE) */}
+        {/* SECTION 2: VISUAL PREVIEW & THE PROBLEM (CRISP CLEAN WHITE) */}
         {/* ========================================================================= */}
-        <section className="py-12 sm:py-16 bg-white border-b border-slate-200">
+        <section id="problem" className="scroll-mt-24 py-12 sm:py-16 bg-white border-b border-slate-200">
           <div className="max-w-6xl mx-auto px-5 sm:px-6">
             <div className="grid lg:grid-cols-[1.1fr_0.9fr] gap-8 lg:gap-12 items-center">
               {/* HERO IMAGE */}
@@ -255,9 +312,9 @@ export default function ProjectDetail() {
 
               {/* THE CHALLENGE */}
               <div className="rounded-2xl border border-slate-200 bg-[#f8fafb] p-6 sm:p-8">
-                <SectionLabel>The Business Challenge</SectionLabel>
+                <SectionLabel>The Problem</SectionLabel>
                 <h2 className="text-2xl sm:text-3xl font-bold text-[#071923] mb-4 tracking-tight">
-                  Operational Roadblocks Faced by the Business
+                  What Was Holding the Business Back
                 </h2>
                 <p className="text-sm sm:text-base text-slate-600 leading-relaxed mb-6">
                   {project.problem}
@@ -281,18 +338,69 @@ export default function ProjectDetail() {
         </section>
 
         {/* ========================================================================= */}
-        {/* SECTION 3: SYSTEM ARCHITECTURE & MODULES (LIGHT SLATE WITH SUBTLE GRID) */}
+        {/* SECTION 3: THE SOLUTION (CRISP CLEAN WHITE) */}
         {/* ========================================================================= */}
-        <section className="py-12 sm:py-16 bg-[#f7f9fa] border-b border-slate-200" style={lightGrid}>
+        {project.builtFeatures?.length > 0 && (
+          <section id="solution" className="scroll-mt-24 py-12 sm:py-16 bg-white border-b border-slate-200">
+            <div className="max-w-6xl mx-auto px-5 sm:px-6 grid lg:grid-cols-[0.8fr_1.2fr] gap-8 lg:gap-12 items-start">
+              <div>
+                <SectionLabel>The Solution</SectionLabel>
+                <h2 className="text-2xl sm:text-3xl font-bold text-[#071923] tracking-tight">
+                  What DevZore <span className="text-[#0796A8]">Built</span>
+                </h2>
+                <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+                  A {project.systemType.toLowerCase()} built around the client&apos;s real workflow, delivered as{" "}
+                  {(project.deliveryType || "a full-source handover").toLowerCase()}.
+                </p>
+              </div>
+
+              <ul className="grid sm:grid-cols-2 gap-3">
+                {project.builtFeatures.map((feature) => (
+                  <li
+                    key={feature}
+                    className="flex items-start gap-3 rounded-xl border border-slate-200 bg-[#f8fafb] p-4 text-xs sm:text-sm text-slate-700 leading-relaxed"
+                  >
+                    <FiCheckCircle className="w-4 h-4 mt-0.5 shrink-0 text-[#0796A8]" aria-hidden="true" />
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
+
+        {/* ========================================================================= */}
+        {/* SECTION 4: ARCHITECTURE & MODULES (LIGHT SLATE WITH SUBTLE GRID) */}
+        {/* ========================================================================= */}
+        <section id="architecture" className="scroll-mt-24 py-12 sm:py-16 bg-[#f7f9fa] border-b border-slate-200" style={lightGrid}>
           <div className="max-w-6xl mx-auto px-5 sm:px-6">
-            <div className="text-center max-w-3xl mx-auto mb-12">
-              <SectionLabel>What DevZore Built</SectionLabel>
+            <div className="text-center max-w-3xl mx-auto mb-10">
+              <SectionLabel>Architecture</SectionLabel>
               <h2 className="text-2xl sm:text-3xl font-bold text-[#071923] tracking-tight">
-                Module-by-Module <span className="text-[#0796A8]">System Architecture</span>
+                System Architecture <span className="text-[#0796A8]">&amp; Modules</span>
               </h2>
               <p className="mt-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
-                A purpose-built full-stack solution replacing ad-hoc workarounds with centralized, verified business modules:
+                How the platform is layered, and the business modules running on top of it.
               </p>
+            </div>
+
+            {/* Stack layers */}
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+              {groupStack(project.technologies).map((layer) => (
+                <div key={layer.name} className="rounded-2xl border border-slate-200 bg-white p-5">
+                  <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
+                    <FiLayers className="w-3.5 h-3.5 text-[#0796A8]" aria-hidden="true" />
+                    {layer.name}
+                  </h3>
+                  <ul className="flex flex-wrap gap-1.5">
+                    {layer.items.map((tech) => (
+                      <li key={tech} className="px-2.5 py-1 rounded-md bg-[#edf4f5] text-[#07596a] text-xs font-semibold">
+                        {tech}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </div>
 
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -317,9 +425,9 @@ export default function ProjectDetail() {
         </section>
 
         {/* ========================================================================= */}
-        {/* SECTION 4: THE BUSINESS OUTCOME (HIGH-IMPACT DARK NAVY) */}
+        {/* SECTION 5: OUTCOMES (HIGH-IMPACT DARK NAVY) */}
         {/* ========================================================================= */}
-        <section className="relative py-14 sm:py-18 bg-[#071923] text-white border-b border-white/[0.08]">
+        <section id="outcomes" className="scroll-mt-24 relative py-14 sm:py-18 bg-[#071923] text-white border-b border-white/[0.08]">
           <div className="absolute inset-0 pointer-events-none" style={darkGrid} />
           <div className="absolute top-0 right-0 w-[500px] h-[400px] bg-[#0796A8]/10 blur-[140px] pointer-events-none" />
 
@@ -327,11 +435,11 @@ export default function ProjectDetail() {
             <div className="rounded-3xl border border-emerald-500/20 bg-gradient-to-br from-[#072421] to-[#071923] p-7 sm:p-10 shadow-2xl relative overflow-hidden">
               <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-400 mb-3 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
                 <FiCheckCircle className="w-4 h-4 text-emerald-400" />
-                The Business Outcome
+                Outcomes
               </div>
 
               <h2 className="text-2xl sm:text-3xl font-bold text-white mb-4 tracking-tight">
-                Measurable <span className="text-emerald-400">Operational Transformation</span>
+                What Changed <span className="text-emerald-400">for the Business</span>
               </h2>
 
               <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
@@ -363,9 +471,9 @@ export default function ProjectDetail() {
         </section>
 
         {/* ========================================================================= */}
-        {/* SECTION 5: TECH STACK & DELIVERABLES (CRISP CLEAN WHITE) */}
+        {/* SECTION 6: TECH STACK & DELIVERABLES (CRISP CLEAN WHITE) */}
         {/* ========================================================================= */}
-        <section className="py-12 sm:py-16 bg-white border-b border-slate-200">
+        <section id="tech-stack" className="scroll-mt-24 py-12 sm:py-16 bg-white border-b border-slate-200">
           <div className="max-w-6xl mx-auto px-5 sm:px-6">
             <div className="grid md:grid-cols-2 gap-8 items-start">
               {/* Technology Stack & Deliverables */}
@@ -446,7 +554,7 @@ export default function ProjectDetail() {
         </section>
 
         {/* ========================================================================= */}
-        {/* SECTION 6: MORE SOFTWARE CASE STUDIES (LIGHT SLATE WITH SUBTLE GRID) */}
+        {/* SECTION 7: MORE SOFTWARE CASE STUDIES (LIGHT SLATE WITH SUBTLE GRID) */}
         {/* ========================================================================= */}
         <section className="py-12 sm:py-16 bg-[#f7f9fa] border-b border-slate-200" style={lightGrid}>
           <div className="max-w-6xl mx-auto px-5 sm:px-6">
@@ -495,7 +603,7 @@ export default function ProjectDetail() {
         </section>
 
         {/* ========================================================================= */}
-        {/* SECTION 7: PROJECT BRIEF CTA (DARK NAVY ANCHOR) */}
+        {/* SECTION 8: PROJECT BRIEF CTA (DARK NAVY ANCHOR) */}
         {/* ========================================================================= */}
         <section id="system-form" className="py-16 px-4 sm:px-6 bg-[#06151d] text-white">
           <div className="max-w-5xl mx-auto">

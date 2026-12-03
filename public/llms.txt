@@ -6,7 +6,7 @@
 - Name: DevZore
 - Founder: Muhammad Shoukat
 - Website: https://devzore.com
-- Email: hellodevzore@gmail.com
+- Email: hello@devzore.com
 - WhatsApp: +92 334 8004300
 - Business Model: Remote software engineering & digital product delivery
 - Geographic Service Areas: Worldwide (with active client track-record in Pakistan, Qatar, and internationally)
@@ -123,3 +123,12 @@
 - Careers: https://devzore.com/careers
 - FAQs: https://devzore.com/faqs
 - Contact: https://devzore.com/contact
+- Sitemap: https://devzore.com/sitemap.xml
+
+## Official Profiles
+These are the only official DevZore accounts (same list as the Organization schema "sameAs" on devzore.com):
+- LinkedIn: https://www.linkedin.com/in/dev-zore-833893418
+- GitHub: https://github.com/muhammadshoukat2030
+- Instagram: https://www.instagram.com/devz.ore/
+- Facebook: https://www.facebook.com/profile.php?id=61591616471858
+- TikTok: https://www.tiktok.com/@dev_zore

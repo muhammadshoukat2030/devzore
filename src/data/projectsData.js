@@ -58,7 +58,7 @@ export const projectsData = [
       },
       {
         name: "Executive Analytics & Financial Audit Dashboard",
-        description: "Real-time KPI cards tracking active enrolled roster, collected revenue (PKR 43,500), pending baqaya (PKR 15,000), 6-month cash recovery charts, and belt rank distribution analytics.",
+        description: "Real-time KPI cards tracking active enrolled roster, collected revenue, pending baqaya arrears, 6-month cash recovery charts, and belt rank distribution analytics.",
       },
     ],
     builtFeatures: [
@@ -654,7 +654,7 @@ export const projectsData = [
       },
       {
         name: "Executive Financial Dashboard & Reports",
-        description: "Live business financials: Total Sales PKR 182,000, Total Product Cost PKR 140,000, Total Collected PKR 52,000, Expected Profit PKR 42,000, and individual investor yield statements.",
+        description: "Live business financials: total sales, product cost, amounts collected, expected profit, and individual investor yield statements.",
       },
     ],
     builtFeatures: [

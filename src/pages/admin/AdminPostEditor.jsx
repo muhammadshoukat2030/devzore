@@ -1,2638 +1,1512 @@
-import { useEffect, useRef, useState } from "react";
-import {
-  Link,
-  useNavigate,
-  useParams,
-} from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
-
-import {
-  EditorContent,
-  useEditor,
-} from "@tiptap/react";
+import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import Image from "@tiptap/extension-image";
-import TiptapLink from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
+import {
+  ArrowLeft,
+  Bold,
+  CalendarClock,
+  CheckCircle2,
+  Clock,
+  Code,
+  Code2,
+  ExternalLink,
+  FileText,
+  Heading2,
+  Heading3,
+  Heading4,
+  ImageIcon,
+  ImagePlus,
+  Images,
+  Italic,
+  Link2,
+  Link2Off,
+  List,
+  ListOrdered,
+  Loader2,
+  Minus,
+  Pilcrow,
+  Quote,
+  Redo2,
+  RefreshCw,
+  RemoveFormatting,
+  Save,
+  SearchCheck,
+  Send,
+  Star,
+  Strikethrough,
+  Tag,
+  Type,
+  Undo2,
+  UploadCloud,
+  X,
+} from "lucide-react";
 
 import postService from "../../services/postService";
 import categoryService from "../../services/categoryService";
-import uploadService from "../../services/uploadService";
+import mediaService, {
+  MEDIA_ACCEPT,
+  altFromFileName,
+  getMediaIdFromUrl,
+  isImageFile,
+} from "../../services/mediaService";
+import ChipsInput from "../../components/admin/ChipsInput";
+import MediaLibraryModal from "../../components/admin/MediaLibraryModal";
+import PostSeoPanel from "../../components/admin/PostSeoPanel";
+import { MediaImage, SmartLink } from "../../components/admin/tiptapExtensions";
+import {
+  analyzeContent,
+  cleanSlugInput,
+  finalizeSlug,
+  generateSlug,
+  getPostPublicUrl,
+  getReadingTime,
+  isAbsoluteHttpUrl,
+  normalizeContentHtml,
+  normalizeLinkInput,
+  parseKeywords,
+  toDateTimeLocalValue,
+} from "../../components/admin/editorUtils";
 
 // ======================================================
-// HELPERS
+// CONSTANTS
 // ======================================================
 
-const getBlogImageUrl = (post) => {
-  const value = post?.coverImage || "";
+const { SEO_LIMITS } = postService;
 
-  if (!value) {
-    return "";
+const STATUS_OPTIONS = [
+  { value: "draft", label: "Draft", icon: FileText },
+  { value: "published", label: "Published", icon: Send },
+  { value: "scheduled", label: "Scheduled", icon: CalendarClock },
+];
+
+const EMPTY_FORM = {
+  title: "",
+  slug: "",
+  excerpt: "",
+  coverImage: "",
+  coverImagePublicId: "",
+  coverImageAlt: "",
+  category: "",
+  status: "draft",
+  scheduledAt: "",
+  featured: false,
+  tags: [],
+  seoTitle: "",
+  seoDescription: "",
+  seoKeywords: [],
+  canonicalUrl: "",
+  ogImage: "",
+  noindex: false,
+  directAnswer: "",
+  faqs: [],
+};
+
+const inputClass =
+  "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none transition focus:border-[#0796A8] focus:ring-4 focus:ring-[#0796A8]/10";
+
+const makeKey = (prefix) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+const extractPost = (response) =>
+  response?.data?.post || response?.post || response?.data || response || null;
+
+const extractList = (response) => {
+  if (Array.isArray(response)) return response;
+  if (Array.isArray(response?.data)) return response.data;
+  if (Array.isArray(response?.data?.categories)) return response.data.categories;
+  if (Array.isArray(response?.categories)) return response.categories;
+  return [];
+};
+
+const getErrorMessage = (error, fallback = "Failed to save post.") => {
+  const data = error?.response?.data;
+
+  if (data?.message) return data.message;
+
+  if (Array.isArray(data?.errors) && data.errors.length > 0) {
+    return data.errors.map((item) => item?.msg || item?.message || "Validation error").join(", ");
   }
+
+  return error?.message || fallback;
+};
+
+/*
+ * Converts a post returned by the API into editor form state.
+ */
+const postToForm = (post) => ({
+  title: post.title || "",
+  slug: post.slug || "",
+  excerpt: post.excerpt || "",
+  coverImage: post.coverImage || "",
+  coverImagePublicId: post.coverImagePublicId || getMediaIdFromUrl(post.coverImage) || "",
+  coverImageAlt: post.coverImageAlt || "",
+  category: post.category?._id || post.category?.id || post.category || "",
+  status: ["draft", "published", "scheduled"].includes(post.status) ? post.status : "draft",
+  scheduledAt: toDateTimeLocalValue(post.scheduledAt),
+  featured: Boolean(post.featured),
+  tags: Array.isArray(post.tags)
+    ? post.tags.map((tag) => String(tag).trim()).filter(Boolean)
+    : String(post.tags || "")
+        .split(",")
+        .map((tag) => tag.trim())
+        .filter(Boolean),
+  seoTitle: post.seoTitle || "",
+  seoDescription: post.seoDescription || "",
+  seoKeywords: parseKeywords(post.seoKeywords),
+  canonicalUrl: post.canonicalUrl || "",
+  ogImage: post.ogImage || "",
+  noindex: Boolean(post.noindex),
+  directAnswer: post.directAnswer || "",
+  faqs: (Array.isArray(post.faqs) ? post.faqs : []).map((faq) => ({
+    key: makeKey("faq"),
+    question: faq?.question || "",
+    answer: faq?.answer || "",
+  })),
+});
+
+const snapshotOf = (form, html) => JSON.stringify({ form, html });
+
+// ======================================================
+// TOOLBAR
+// ======================================================
+
+const ToolbarButton = ({ active = false, disabled = false, onClick, title, children }) => (
+  <button
+    type="button"
+    title={title}
+    aria-label={title}
+    aria-pressed={active}
+    disabled={disabled}
+    onMouseDown={(event) => event.preventDefault()}
+    onClick={onClick}
+    className={`inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-[11px] font-semibold transition ${
+      active ? "bg-[#071923] text-white" : "text-slate-600 hover:bg-slate-200 hover:text-[#071923]"
+    } ${disabled ? "cursor-not-allowed opacity-40" : ""}`}
+  >
+    {children}
+  </button>
+);
+
+const ToolbarDivider = () => <span className="mx-1 h-6 w-px bg-slate-300" />;
+
+const EditorToolbar = ({ editor, onLink, onUploadImage, onLibraryImage, onImageAlt, uploading }) => {
+  const state = useEditorState({
+    editor,
+    selector: ({ editor: current }) => ({
+      paragraph: current.isActive("paragraph"),
+      h2: current.isActive("heading", { level: 2 }),
+      h3: current.isActive("heading", { level: 3 }),
+      h4: current.isActive("heading", { level: 4 }),
+      bold: current.isActive("bold"),
+      italic: current.isActive("italic"),
+      strike: current.isActive("strike"),
+      code: current.isActive("code"),
+      bulletList: current.isActive("bulletList"),
+      orderedList: current.isActive("orderedList"),
+      blockquote: current.isActive("blockquote"),
+      codeBlock: current.isActive("codeBlock"),
+      link: current.isActive("link"),
+      image: current.isActive("image"),
+      canUndo: current.can().undo(),
+      canRedo: current.can().redo(),
+    }),
+  });
+
+  const run = (callback) => () => callback(editor.chain().focus()).run();
 
   return (
-    uploadService.resolveImageUrl?.(value) ||
-    value
+    <div className="sticky top-12 z-10 flex flex-wrap items-center gap-0.5 border-b border-slate-200 bg-[#f8fafb]/95 p-2 backdrop-blur">
+      <ToolbarButton title="Paragraph" active={state.paragraph} onClick={run((c) => c.setParagraph())}>
+        <Pilcrow className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton title="Heading 2" active={state.h2} onClick={run((c) => c.toggleHeading({ level: 2 }))}>
+        <Heading2 className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton title="Heading 3" active={state.h3} onClick={run((c) => c.toggleHeading({ level: 3 }))}>
+        <Heading3 className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton title="Heading 4" active={state.h4} onClick={run((c) => c.toggleHeading({ level: 4 }))}>
+        <Heading4 className="h-4 w-4" />
+      </ToolbarButton>
+
+      <ToolbarDivider />
+
+      <ToolbarButton title="Bold" active={state.bold} onClick={run((c) => c.toggleBold())}>
+        <Bold className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton title="Italic" active={state.italic} onClick={run((c) => c.toggleItalic())}>
+        <Italic className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton title="Strikethrough" active={state.strike} onClick={run((c) => c.toggleStrike())}>
+        <Strikethrough className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton title="Inline code" active={state.code} onClick={run((c) => c.toggleCode())}>
+        <Code className="h-4 w-4" />
+      </ToolbarButton>
+
+      <ToolbarDivider />
+
+      <ToolbarButton title="Bullet list" active={state.bulletList} onClick={run((c) => c.toggleBulletList())}>
+        <List className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton title="Numbered list" active={state.orderedList} onClick={run((c) => c.toggleOrderedList())}>
+        <ListOrdered className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton title="Quote" active={state.blockquote} onClick={run((c) => c.toggleBlockquote())}>
+        <Quote className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton title="Code block" active={state.codeBlock} onClick={run((c) => c.toggleCodeBlock())}>
+        <Code2 className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton title="Divider" onClick={run((c) => c.setHorizontalRule())}>
+        <Minus className="h-4 w-4" />
+      </ToolbarButton>
+
+      <ToolbarDivider />
+
+      <ToolbarButton title="Insert / edit link" active={state.link} onClick={onLink}>
+        <Link2 className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton
+        title="Remove link"
+        disabled={!state.link}
+        onClick={run((c) => c.extendMarkRange("link").unsetLink())}
+      >
+        <Link2Off className="h-4 w-4" />
+      </ToolbarButton>
+
+      <ToolbarDivider />
+
+      <ToolbarButton title="Upload image" disabled={uploading} onClick={onUploadImage}>
+        {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+      </ToolbarButton>
+      <ToolbarButton title="Insert from media library" onClick={onLibraryImage}>
+        <Images className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton title="Edit image alt text" disabled={!state.image} onClick={onImageAlt}>
+        <Type className="h-4 w-4" />
+      </ToolbarButton>
+
+      <ToolbarDivider />
+
+      <ToolbarButton title="Clear formatting" onClick={run((c) => c.unsetAllMarks().clearNodes())}>
+        <RemoveFormatting className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton title="Undo" disabled={!state.canUndo} onClick={run((c) => c.undo())}>
+        <Undo2 className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton title="Redo" disabled={!state.canRedo} onClick={run((c) => c.redo())}>
+        <Redo2 className="h-4 w-4" />
+      </ToolbarButton>
+    </div>
   );
 };
 
-const generateSlug = (value = "") => {
-  return String(value)
-    .toLowerCase()
-    .trim()
-    .replace(/[^\w\s-]/g, "")
-    .replace(/[\s_-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-};
+// ======================================================
+// UPLOAD PROGRESS LIST
+// ======================================================
 
-const getFileAltText = (
-  fileName = ""
-) => {
-  return String(fileName)
-    .replace(/\.[^/.]+$/, "")
-    .replace(/[-_]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-};
+const UploadList = ({ uploads, onDismiss }) => {
+  if (uploads.length === 0) return null;
 
-const normalizeLinkUrl = (
-  value = ""
-) => {
-  const url = String(value)
-    .trim();
-
-  if (!url) {
-    return "";
-  }
-
-  if (
-    url.startsWith("/") ||
-    url.startsWith("#") ||
-    url.startsWith("mailto:") ||
-    url.startsWith("tel:") ||
-    /^https?:\/\//i.test(url)
-  ) {
-    return url;
-  }
-
-  return `https://${url}`;
-};
-
-const toDateTimeLocalValue = (
-  value
-) => {
-  if (!value) {
-    return "";
-  }
-
-  const date = new Date(value);
-
-  if (
-    Number.isNaN(
-      date.getTime()
-    )
-  ) {
-    return "";
-  }
-
-  const localDate = new Date(
-    date.getTime() -
-      date.getTimezoneOffset() *
-        60 *
-        1000
+  return (
+    <div className="space-y-1.5">
+      {uploads.map((upload) => (
+        <div
+          key={upload.key}
+          className={`rounded-lg border px-3 py-2 text-[11px] ${
+            upload.error ? "border-red-200 bg-red-50 text-red-700" : "border-slate-200 bg-white text-slate-600"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate font-medium">{upload.name}</span>
+            {upload.error ? (
+              <button type="button" onClick={() => onDismiss(upload.key)} className="shrink-0 font-semibold underline">
+                Dismiss
+              </button>
+            ) : (
+              <span className="shrink-0 tabular-nums">
+                {upload.progress >= 99 ? "Converting to WebP..." : `${upload.progress}%`}
+              </span>
+            )}
+          </div>
+          {upload.error ? (
+            <p className="mt-1">{upload.error}</p>
+          ) : (
+            <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-slate-100">
+              <div className="h-full rounded-full bg-[#0796A8] transition-all" style={{ width: `${upload.progress}%` }} />
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
   );
-
-  return localDate
-    .toISOString()
-    .slice(0, 16);
 };
-
-// ======================================================
-// NORMALIZE OLD CONTENT IMAGE URLS
-// ======================================================
-
-const normalizeContentImageUrls = (
-  html = ""
-) => {
-  if (!html) {
-    return "";
-  }
-
-  /*
-   * Browser-only helper.
-   *
-   * Old Google Drive URLs / localhost image URLs
-   * are automatically converted to stable DevZore
-   * backend image URLs.
-   */
-
-  if (
-    typeof window === "undefined" ||
-    typeof DOMParser === "undefined"
-  ) {
-    return html;
-  }
-
-  try {
-    const parser = new DOMParser();
-
-    const documentObject =
-      parser.parseFromString(
-        html,
-        "text/html"
-      );
-
-    const images =
-      documentObject.querySelectorAll(
-        "img"
-      );
-
-    images.forEach((image) => {
-      const currentSrc =
-        image.getAttribute("src") ||
-        "";
-
-      if (!currentSrc) {
-        return;
-      }
-
-      const stableSrc =
-        uploadService.resolveImageUrl?.(
-          currentSrc
-        ) || currentSrc;
-
-      image.setAttribute(
-        "src",
-        stableSrc
-      );
-
-      const existingPublicId =
-        image.getAttribute(
-          "data-public-id"
-        );
-
-      if (!existingPublicId) {
-        const publicId =
-          uploadService.extractGoogleDriveFileId?.(
-            currentSrc
-          );
-
-        if (publicId) {
-          image.setAttribute(
-            "data-public-id",
-            publicId
-          );
-        }
-      }
-
-      image.setAttribute(
-        "loading",
-        "lazy"
-      );
-
-      image.setAttribute(
-        "decoding",
-        "async"
-      );
-    });
-
-    return documentObject.body.innerHTML;
-  } catch (error) {
-    console.error(
-      "Content image normalization error:",
-      error
-    );
-
-    return html;
-  }
-};
-
-// ======================================================
-// CUSTOM TIPTAP IMAGE
-// ======================================================
-
-const ContentImage = Image.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-
-      publicId: {
-        default: null,
-
-        parseHTML: (element) =>
-          element.getAttribute(
-            "data-public-id"
-          ),
-
-        renderHTML: (attributes) => {
-          if (
-            !attributes.publicId
-          ) {
-            return {};
-          }
-
-          return {
-            "data-public-id":
-              attributes.publicId,
-          };
-        },
-      },
-
-      loading: {
-        default: "lazy",
-
-        parseHTML: (element) =>
-          element.getAttribute(
-            "loading"
-          ) || "lazy",
-
-        renderHTML: (attributes) => ({
-          loading:
-            attributes.loading ||
-            "lazy",
-        }),
-      },
-
-      decoding: {
-        default: "async",
-
-        parseHTML: (element) =>
-          element.getAttribute(
-            "decoding"
-          ) || "async",
-
-        renderHTML: (attributes) => ({
-          decoding:
-            attributes.decoding ||
-            "async",
-        }),
-      },
-    };
-  },
-}).configure({
-  inline: false,
-  allowBase64: false,
-});
 
 // ======================================================
 // MAIN COMPONENT
 // ======================================================
 
-const AdminPostEditor = () => {
-  const { id } = useParams();
+const PostEditor = ({ id, onCreated }) => {
+  const navigate = useNavigate();
+  const isEditMode = Boolean(id);
 
-  const navigate =
-    useNavigate();
+  const coverInputRef = useRef(null);
+  const contentInputRef = useRef(null);
+  const contentTimerRef = useRef(null);
+  const editorFilesRef = useRef(null);
+  const libraryInsertPosRef = useRef(null);
+  const skipLoadIdRef = useRef(null);
+  const coverDragDepthRef = useRef(0);
+  const saveRef = useRef(null);
 
-  const isEditMode =
-    Boolean(id);
-
-  const contentImageInputRef =
-    useRef(null);
-
-  const contentImagePositionRef =
-    useRef(null);
-
-  // ====================================================
+  // --------------------------------------------------
   // STATE
-  // ====================================================
+  // --------------------------------------------------
 
-  const [loading, setLoading] =
-    useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [contentHtml, setContentHtml] = useState("");
+  const [savedSnapshot, setSavedSnapshot] = useState(() => snapshotOf(EMPTY_FORM, ""));
+  const [loadedId, setLoadedId] = useState(null);
+  const [originalPost, setOriginalPost] = useState(null);
 
-  const [
-    pageLoading,
-    setPageLoading,
-  ] = useState(isEditMode);
+  const [categories, setCategories] = useState([]);
+  const [activeTab, setActiveTab] = useState("content");
+  const [slugAuto, setSlugAuto] = useState(!isEditMode);
+  const [removeStopWords, setRemoveStopWords] = useState(false);
 
-  const [
-    uploadingCoverImage,
-    setUploadingCoverImage,
-  ] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [uploads, setUploads] = useState([]);
+  const [coverDragOver, setCoverDragOver] = useState(false);
+  const [coverPreviewFailed, setCoverPreviewFailed] = useState(false);
+  const [libraryTarget, setLibraryTarget] = useState(null);
+  const [lastSave, setLastSave] = useState(null);
 
-  const [
-    uploadingContentImage,
-    setUploadingContentImage,
-  ] = useState(false);
+  const pageLoading = isEditMode && loadedId !== id;
+  const uploadingCover = uploads.some((upload) => upload.target === "cover" && !upload.error);
+  const uploadingContent = uploads.some((upload) => upload.target === "content" && !upload.error);
+  const isUploading = uploadingCover || uploadingContent;
 
-  const [
-    categories,
-    setCategories,
-  ] = useState([]);
-
-  const [
-    slugManuallyEdited,
-    setSlugManuallyEdited,
-  ] = useState(false);
-
-  const [
-    coverPreviewFailed,
-    setCoverPreviewFailed,
-  ] = useState(false);
-
-  const [
-    formData,
-    setFormData,
-  ] = useState({
-    title: "",
-    slug: "",
-    excerpt: "",
-
-    content: "",
-
-    coverImage: "",
-    coverImagePublicId: "",
-    coverImageAlt: "",
-
-    category: "",
-
-    status: "draft",
-
-    scheduledAt: "",
-
-    featured: false,
-
-    tags: "",
-
-    seoTitle: "",
-    seoDescription: "",
-    seoKeywords: "",
-  });
-
-  // ====================================================
-  // TIPTAP EDITOR
-  // ====================================================
+  // --------------------------------------------------
+  // EDITOR
+  // --------------------------------------------------
 
   const editor = useEditor({
     extensions: [
-      StarterKit,
-
-      ContentImage,
-
-      TiptapLink.configure({
-        openOnClick: false,
-        autolink: true,
-        linkOnPaste: true,
+      StarterKit.configure({
+        // Link is registered separately (SmartLink) so internal
+        // links never receive rel="nofollow" / target="_blank".
+        link: false,
       }),
-
+      SmartLink,
+      MediaImage,
       Placeholder.configure({
-        placeholder:
-          "Write your blog content here...",
+        placeholder: "Write your article… Drag & drop or paste images to upload them.",
       }),
     ],
-
     content: "",
-
     editorProps: {
       attributes: {
-        class:
-          "admin-post-editor min-h-[280px] focus:outline-none px-5 sm:px-6 py-5",
+        class: "admin-post-editor min-h-[420px] focus:outline-none px-5 sm:px-6 py-5",
       },
+      handlePaste: (view, event) => {
+        const files = Array.from(event.clipboardData?.files || []).filter(isImageFile);
+
+        if (files.length === 0) return false;
+
+        event.preventDefault();
+        editorFilesRef.current?.(files, view.state.selection.from);
+        return true;
+      },
+      handleDrop: (view, event, _slice, moved) => {
+        if (moved) return false;
+
+        const files = Array.from(event.dataTransfer?.files || []).filter(isImageFile);
+
+        if (files.length === 0) return false;
+
+        event.preventDefault();
+
+        const coordinates = view.posAtCoords({ left: event.clientX, top: event.clientY });
+
+        editorFilesRef.current?.(files, coordinates ? coordinates.pos : view.state.selection.from);
+        return true;
+      },
+    },
+    onUpdate: ({ editor: current }) => {
+      clearTimeout(contentTimerRef.current);
+      contentTimerRef.current = setTimeout(() => {
+        setContentHtml(current.getHTML());
+      }, 250);
     },
   });
 
-  // ====================================================
+  useEffect(() => () => clearTimeout(contentTimerRef.current), []);
+
+  // --------------------------------------------------
   // LOAD CATEGORIES
-  // ====================================================
+  // --------------------------------------------------
 
   useEffect(() => {
     let cancelled = false;
 
-    const loadCategories =
-      async () => {
-        try {
-          const response =
-            await categoryService.getCategories();
-
-          const list =
-            Array.isArray(response)
-              ? response
-              : Array.isArray(
-                    response?.data
-                  )
-                ? response.data
-                : Array.isArray(
-                      response
-                        ?.data
-                        ?.categories
-                    )
-                  ? response.data
-                      .categories
-                  : Array.isArray(
-                        response
-                          ?.categories
-                      )
-                    ? response.categories
-                    : [];
-
-          if (!cancelled) {
-            setCategories(list);
-          }
-        } catch (error) {
-          console.error(
-            "Load categories error:",
-            error
-          );
-
-          if (!cancelled) {
-            toast.error(
-              error?.response
-                ?.data?.message ||
-                "Failed to load categories."
-            );
-          }
-        }
-      };
-
-    loadCategories();
+    categoryService
+      .getCategories()
+      .then((response) => {
+        if (!cancelled) setCategories(extractList(response));
+      })
+      .catch((error) => {
+        if (!cancelled) toast.error(getErrorMessage(error, "Failed to load categories."));
+      });
 
     return () => {
       cancelled = true;
     };
   }, []);
 
-  // ====================================================
-  // LOAD EXISTING POST
-  // ====================================================
+  // --------------------------------------------------
+  // LOAD POST
+  // --------------------------------------------------
 
   useEffect(() => {
-    if (
-      !isEditMode ||
-      !id
-    ) {
-      setPageLoading(false);
-      return;
+    if (!isEditMode || !id || !editor) return undefined;
+
+    // Just created this post: the editor already holds it.
+    if (skipLoadIdRef.current === id) {
+      skipLoadIdRef.current = null;
+      return undefined;
     }
 
     let cancelled = false;
 
-    const loadPost =
-      async () => {
-        try {
-          setPageLoading(true);
+    postService
+      .getAdminPostById(id)
+      .then((response) => {
+        if (cancelled) return;
 
-          const response =
-            await postService.getAdminPostById(
-              id
-            );
+        const post = extractPost(response);
 
-          const post =
-            response?.data?.post ||
-            response?.data ||
-            response?.post ||
-            response;
-
-          const postId =
-            post?._id ||
-            post?.id;
-
-          if (
-            !post ||
-            !postId
-          ) {
-            throw new Error(
-              "Post not found."
-            );
-          }
-
-          if (cancelled) {
-            return;
-          }
-
-          const originalCoverImage =
-            post.coverImage ||
-            "";
-
-          const normalizedCoverImage =
-            originalCoverImage
-              ? uploadService.resolveImageUrl?.(
-                  originalCoverImage
-                ) ||
-                originalCoverImage
-              : "";
-
-          const coverPublicId =
-            post.coverImagePublicId ||
-            uploadService.extractGoogleDriveFileId?.(
-              originalCoverImage
-            ) ||
-            "";
-
-          const normalizedContent =
-            normalizeContentImageUrls(
-              post.content || ""
-            );
-
-          setFormData({
-            title:
-              post.title || "",
-
-            slug:
-              post.slug || "",
-
-            excerpt:
-              post.excerpt || "",
-
-            content:
-              normalizedContent,
-
-            coverImage:
-              normalizedCoverImage,
-
-            coverImagePublicId:
-              coverPublicId,
-
-            coverImageAlt:
-              post.coverImageAlt ||
-              "",
-
-            category:
-              post.category?._id ||
-              post.category?.id ||
-              post.category ||
-              "",
-
-            status:
-              post.status ||
-              "draft",
-
-            scheduledAt:
-              toDateTimeLocalValue(
-                post.scheduledAt
-              ),
-
-            featured:
-              Boolean(
-                post.featured
-              ),
-
-            tags:
-              Array.isArray(
-                post.tags
-              )
-                ? post.tags.join(
-                    ", "
-                  )
-                : post.tags ||
-                  "",
-
-            seoTitle:
-              post.seoTitle ||
-              "",
-
-            seoDescription:
-              post.seoDescription ||
-              "",
-
-            seoKeywords:
-              post.seoKeywords ||
-              "",
-          });
-
-          setCoverPreviewFailed(
-            false
-          );
-
-          setSlugManuallyEdited(
-            Boolean(post.slug)
-          );
-        } catch (error) {
-          if (cancelled) {
-            return;
-          }
-
-          console.error(
-            "Load post error:",
-            error
-          );
-
-          toast.error(
-            error?.response
-              ?.data?.message ||
-              error?.message ||
-              "Failed to load post."
-          );
-
-          navigate(
-            "/admin/posts"
-          );
-        } finally {
-          if (!cancelled) {
-            setPageLoading(
-              false
-            );
-          }
+        if (!post || !(post._id || post.id)) {
+          throw new Error("Post not found.");
         }
-      };
 
-    loadPost();
+        const nextForm = postToForm(post);
+
+        // Strips legacy rel="nofollow"/target="_blank" from internal links.
+        editor.commands.setContent(normalizeContentHtml(post.content || ""), { emitUpdate: false });
+
+        const html = editor.getHTML();
+
+        setForm(nextForm);
+        setContentHtml(html);
+        setSavedSnapshot(snapshotOf(nextForm, html));
+        setOriginalPost({ slug: post.slug || "", status: post.status || "draft" });
+        setSlugAuto(false);
+        setCoverPreviewFailed(false);
+        setLoadedId(id);
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        toast.error(getErrorMessage(error, "Failed to load post."));
+        navigate("/admin/posts");
+      });
 
     return () => {
       cancelled = true;
     };
-  }, [
-    id,
-    isEditMode,
-    navigate,
-  ]);
+  }, [id, isEditMode, editor, navigate]);
 
-  // ====================================================
-  // LOAD HTML INTO TIPTAP
-  // ====================================================
+  // --------------------------------------------------
+  // DERIVED
+  // --------------------------------------------------
 
+  const analysis = useMemo(() => analyzeContent(contentHtml), [contentHtml]);
+  const readingTime = getReadingTime(analysis.words);
+  const isDirty = !pageLoading && snapshotOf(form, contentHtml) !== savedSnapshot;
+
+  const slugChangedOnPublished =
+    originalPost?.status === "published" && originalPost.slug && form.slug && form.slug !== originalPost.slug;
+
+  // Warn before leaving with unsaved changes.
   useEffect(() => {
-    if (
-      !editor ||
-      pageLoading
-    ) {
+    if (!isDirty) return undefined;
+
+    const handler = (event) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [isDirty]);
+
+  // --------------------------------------------------
+  // FIELD HELPERS
+  // --------------------------------------------------
+
+  const setField = useCallback((name, value) => {
+    setForm((previous) => ({ ...previous, [name]: value }));
+  }, []);
+
+  const handleTitleChange = (event) => {
+    const title = event.target.value;
+
+    setForm((previous) => ({
+      ...previous,
+      title,
+      slug: slugAuto ? generateSlug(title, { removeStopWords }) : previous.slug,
+    }));
+  };
+
+  const handleSlugChange = (event) => {
+    setSlugAuto(false);
+    setField("slug", cleanSlugInput(event.target.value));
+  };
+
+  const regenerateSlug = (nextRemoveStopWords = removeStopWords) => {
+    const slug = generateSlug(form.title, { removeStopWords: nextRemoveStopWords });
+
+    if (!slug) {
+      toast.error("Add a title first.");
       return;
     }
+
+    setField("slug", slug);
+
+    if (!isEditMode) setSlugAuto(true);
+  };
+
+  // --------------------------------------------------
+  // UPLOADS
+  // --------------------------------------------------
+
+  const dismissUpload = (key) => setUploads((previous) => previous.filter((upload) => upload.key !== key));
+
+  const uploadOne = useCallback(async (file, target) => {
+    const key = makeKey("upload");
+
+    setUploads((previous) => [...previous, { key, name: file.name || "image", progress: 0, target, error: "" }]);
 
     try {
-      const currentHTML =
-        editor.getHTML();
+      const media = await mediaService.uploadMedia(file, {
+        alt: altFromFileName(file.name),
+        onProgress: (progress) =>
+          setUploads((previous) => previous.map((upload) => (upload.key === key ? { ...upload, progress } : upload))),
+      });
 
-      const incomingHTML =
-        formData.content ||
-        "";
-
-      if (
-        currentHTML !==
-        incomingHTML
-      ) {
-        editor.commands.setContent(
-          incomingHTML,
-          false
-        );
-      }
+      setUploads((previous) => previous.filter((upload) => upload.key !== key));
+      return media;
     } catch (error) {
-      console.error(
-        "Editor content error:",
-        error
+      setUploads((previous) =>
+        previous.map((upload) =>
+          upload.key === key ? { ...upload, error: error?.message || "Upload failed." } : upload
+        )
       );
+      toast.error(`${file.name || "Image"}: ${error?.message || "Upload failed."}`);
+      return null;
     }
-  }, [
-    editor,
-    pageLoading,
-    formData.content,
-  ]);
+  }, []);
 
-  // ====================================================
-  // INPUT CHANGE
-  // ====================================================
+  const insertImage = useCallback(
+    (media, position = null) => {
+      if (!editor || !media?.url) return false;
 
-  const handleChange = (
-    event
-  ) => {
-    const {
-      name,
-      value,
-      type,
-      checked,
-    } = event.target;
+      const node = {
+        type: "image",
+        attrs: {
+          src: media.url,
+          alt: media.alt || "",
+          width: media.width || null,
+          height: media.height || null,
+          mediaId: media.id || null,
+          loading: "lazy",
+          decoding: "async",
+        },
+      };
 
-    setFormData(
-      (previous) => ({
-        ...previous,
+      const chain = editor.chain().focus();
 
-        [name]:
-          type ===
-          "checkbox"
-            ? checked
-            : value,
-      })
-    );
-  };
+      if (typeof position === "number") {
+        const size = editor.state.doc.content.size;
+        return chain.insertContentAt(Math.min(Math.max(position, 0), size), node).run();
+      }
 
-  // ====================================================
-  // TITLE CHANGE
-  // ====================================================
+      return chain.insertContent(node).run();
+    },
+    [editor]
+  );
 
-  const handleTitleChange = (
-    event
-  ) => {
-    const title =
-      event.target.value;
+  const uploadIntoEditor = useCallback(
+    async (files, position = null) => {
+      const images = Array.from(files || []).filter(isImageFile);
 
-    setFormData(
-      (previous) => ({
-        ...previous,
+      if (images.length === 0) {
+        toast.error("Only image files can be uploaded.");
+        return;
+      }
 
-        title,
+      let inserted = 0;
 
-        slug:
-          slugManuallyEdited
-            ? previous.slug
-            : generateSlug(
-                title
-              ),
-      })
-    );
-  };
+      for (const [index, file] of images.entries()) {
+        const media = await uploadOne(file, "content");
 
-  // ====================================================
-  // SLUG CHANGE
-  // ====================================================
+        if (media && insertImage(media, index === 0 ? position : null)) {
+          inserted += 1;
+        }
+      }
 
-  const handleSlugChange = (
-    event
-  ) => {
-    setSlugManuallyEdited(
-      true
-    );
+      if (inserted > 0) {
+        toast.success(inserted > 1 ? `${inserted} images added.` : "Image added. Remember to check its alt text.");
+      }
+    },
+    [insertImage, uploadOne]
+  );
 
-    setFormData(
-      (previous) => ({
-        ...previous,
+  // Make the latest upload handler available to Tiptap's paste/drop hooks.
+  useEffect(() => {
+    editorFilesRef.current = uploadIntoEditor;
+  }, [uploadIntoEditor]);
 
-        slug:
-          generateSlug(
-            event.target.value
-          ),
-      })
-    );
-  };
-
-  // ====================================================
-  // COVER URL CHANGE
-  // ====================================================
-
-  const handleCoverUrlChange = (
-    event
-  ) => {
-    const value =
-      event.target.value;
-
+  const setCoverFromMedia = (media) => {
     setCoverPreviewFailed(false);
+    setForm((previous) => ({
+      ...previous,
+      coverImage: media.url,
+      coverImagePublicId: media.id || getMediaIdFromUrl(media.url),
+      coverImageAlt: previous.coverImageAlt || media.alt || "",
+    }));
+  };
 
-    setFormData(
-      (previous) => ({
-        ...previous,
+  const uploadCover = async (file) => {
+    if (!file) return;
 
-        coverImage:
-          value,
+    if (!isImageFile(file)) {
+      toast.error("Only image files can be used as a cover.");
+      return;
+    }
 
-        /*
-         * Manually changing URL means previous
-         * Drive ID must not be kept accidentally.
-         */
-        coverImagePublicId:
-          value ===
-          previous.coverImage
-            ? previous
-                .coverImagePublicId
-            : "",
-      })
+    const media = await uploadOne(file, "cover");
+
+    if (media) {
+      setCoverFromMedia(media);
+      toast.success("Cover image uploaded.");
+    }
+  };
+
+  const handleCoverInput = (event) => {
+    uploadCover(event.target.files?.[0]);
+    event.target.value = "";
+  };
+
+  const handleContentInput = (event) => {
+    const files = event.target.files;
+    const position = editor ? editor.state.selection.from : null;
+    uploadIntoEditor(files, position);
+    event.target.value = "";
+  };
+
+  // Cover drag & drop
+  const coverHasFiles = (event) => Array.from(event.dataTransfer?.types || []).includes("Files");
+
+  const coverDropHandlers = {
+    onDragEnter: (event) => {
+      if (!coverHasFiles(event)) return;
+      event.preventDefault();
+      coverDragDepthRef.current += 1;
+      setCoverDragOver(true);
+    },
+    onDragOver: (event) => {
+      if (!coverHasFiles(event)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+    },
+    onDragLeave: (event) => {
+      if (!coverHasFiles(event)) return;
+      coverDragDepthRef.current = Math.max(0, coverDragDepthRef.current - 1);
+      if (coverDragDepthRef.current === 0) setCoverDragOver(false);
+    },
+    onDrop: (event) => {
+      if (!coverHasFiles(event)) return;
+      event.preventDefault();
+      coverDragDepthRef.current = 0;
+      setCoverDragOver(false);
+      uploadCover(Array.from(event.dataTransfer.files || []).find(isImageFile));
+    },
+  };
+
+  // --------------------------------------------------
+  // MEDIA LIBRARY
+  // --------------------------------------------------
+
+  const openLibrary = (target) => {
+    if (target === "content" && editor) {
+      libraryInsertPosRef.current = editor.state.selection.from;
+    }
+    setLibraryTarget(target);
+  };
+
+  const closeLibrary = useCallback(() => setLibraryTarget(null), []);
+
+  const handleLibrarySelect = (media) => {
+    if (libraryTarget === "cover") {
+      setCoverFromMedia(media);
+      toast.success("Cover image selected.");
+    } else if (libraryTarget === "og") {
+      setField("ogImage", media.url);
+      toast.success("Social image selected.");
+    } else if (libraryTarget === "content") {
+      insertImage(media, libraryInsertPosRef.current);
+      libraryInsertPosRef.current = null;
+    }
+
+    setLibraryTarget(null);
+  };
+
+  // --------------------------------------------------
+  // LINKS / IMAGE ALT
+  // --------------------------------------------------
+
+  const handleLink = () => {
+    if (!editor) return;
+
+    const previous = editor.getAttributes("link")?.href || "";
+    const input = window.prompt(
+      "Link URL — devzore.com links are saved as relative /paths; external links open in a new tab.",
+      previous || "https://"
     );
-  };
 
-  // ====================================================
-  // NORMALIZE MANUAL COVER URL
-  // ====================================================
+    if (input === null) return;
 
-  const handleCoverUrlBlur =
-    () => {
-      const raw =
-        formData.coverImage.trim();
+    const href = normalizeLinkInput(input === "https://" ? "" : input);
 
-      if (!raw) {
-        return;
-      }
-
-      const stableUrl =
-        uploadService.resolveImageUrl?.(
-          raw
-        ) || raw;
-
-      const publicId =
-        uploadService.extractGoogleDriveFileId?.(
-          raw
-        ) || "";
-
-      setCoverPreviewFailed(false);
-
-      setFormData(
-        (previous) => ({
-          ...previous,
-
-          coverImage:
-            stableUrl,
-
-          coverImagePublicId:
-            publicId ||
-            previous.coverImagePublicId,
-        })
-      );
-    };
-
-  // ====================================================
-  // COVER IMAGE UPLOAD
-  // ====================================================
-
-  const handleCoverImageUpload =
-    async (event) => {
-      const file =
-        event.target.files?.[0];
-
-      if (!file) {
-        return;
-      }
-
-      try {
-        setUploadingCoverImage(
-          true
-        );
-
-        const response =
-          await uploadService.uploadImage(
-            file
-          );
-
-        if (
-          !response?.success ||
-          !response?.url
-        ) {
-          throw new Error(
-            "Image upload failed."
-          );
-        }
-
-        setCoverPreviewFailed(
-          false
-        );
-
-        setFormData(
-          (previous) => ({
-            ...previous,
-
-            /*
-             * response.url is the stable
-             * production backend image URL.
-             */
-            coverImage:
-              response.url,
-
-            coverImagePublicId:
-              response.publicId ||
-              response.fileId ||
-              "",
-
-            coverImageAlt:
-              previous.coverImageAlt ||
-              getFileAltText(
-                file.name
-              ),
-          })
-        );
-
-        const sizeText =
-          uploadService.formatFileSize?.(
-            response.size
-          );
-
-        toast.success(
-          sizeText
-            ? `Cover image uploaded (${sizeText}).`
-            : "Cover image uploaded successfully."
-        );
-      } catch (error) {
-        console.error(
-          "Cover image upload error:",
-          error
-        );
-
-        toast.error(
-          error?.response
-            ?.data?.message ||
-            error?.message ||
-            "Failed to upload cover image."
-        );
-      } finally {
-        setUploadingCoverImage(
-          false
-        );
-
-        event.target.value =
-          "";
-      }
-    };
-
-  // ====================================================
-  // REMOVE COVER
-  // ====================================================
-
-  const handleRemoveCoverImage =
-    () => {
-      setCoverPreviewFailed(
-        false
-      );
-
-      setFormData(
-        (previous) => ({
-          ...previous,
-
-          coverImage: "",
-
-          coverImagePublicId:
-            "",
-
-          coverImageAlt: "",
-        })
-      );
-
-      /*
-       * Do not delete from Drive immediately.
-       *
-       * Backend can remove old image after the
-       * post update is successfully saved.
-       */
-
-      toast.success(
-        "Cover image removed. Save the post to apply this change."
-      );
-    };
-
-  // ====================================================
-  // OPEN CONTENT IMAGE PICKER
-  // ====================================================
-
-  const openContentImagePicker =
-    () => {
-      if (
-        !editor ||
-        uploadingContentImage
-      ) {
-        return;
-      }
-
-      /*
-       * Preserve insertion position while
-       * upload is running.
-       */
-      contentImagePositionRef.current =
-        editor.state.selection.from;
-
-      contentImageInputRef.current?.click();
-    };
-
-  // ====================================================
-  // CONTENT IMAGE UPLOAD
-  // ====================================================
-
-  const handleContentImageUpload =
-    async (event) => {
-      const file =
-        event.target.files?.[0];
-
-      if (
-        !file ||
-        !editor
-      ) {
-        return;
-      }
-
-      try {
-        setUploadingContentImage(
-          true
-        );
-
-        const response =
-          await uploadService.uploadImage(
-            file
-          );
-
-        if (
-          !response?.success ||
-          !response?.url
-        ) {
-          throw new Error(
-            "Image upload failed."
-          );
-        }
-
-        const imageAlt =
-          getFileAltText(
-            file.name
-          ) ||
-          "Article image";
-
-        const maxPosition =
-          editor.state.doc
-            .content.size;
-
-        const storedPosition =
-          contentImagePositionRef.current;
-
-        const safePosition =
-          typeof storedPosition ===
-          "number"
-            ? Math.min(
-                Math.max(
-                  storedPosition,
-                  1
-                ),
-                maxPosition
-              )
-            : null;
-
-        let chain =
-          editor
-            .chain()
-            .focus();
-
-        if (
-          safePosition !== null
-        ) {
-          chain =
-            chain.setTextSelection(
-              safePosition
-            );
-        }
-
-        const inserted =
-          chain
-            .setImage({
-              /*
-               * Stable DevZore backend URL.
-               */
-              src:
-                response.url,
-
-              alt:
-                imageAlt,
-
-              title:
-                imageAlt,
-
-              publicId:
-                response.publicId ||
-                response.fileId ||
-                null,
-
-              loading:
-                "lazy",
-
-              decoding:
-                "async",
-            })
-            .run();
-
-        if (!inserted) {
-          throw new Error(
-            "The image uploaded but could not be inserted into the editor."
-          );
-        }
-
-        /*
-         * Add an editable paragraph near
-         * the image so writing can continue.
-         */
-        editor
-          .chain()
-          .focus()
-          .createParagraphNear()
-          .run();
-
-        const sizeText =
-          uploadService.formatFileSize?.(
-            response.size
-          );
-
-        toast.success(
-          sizeText
-            ? `Article image added (${sizeText}).`
-            : "Article image added successfully."
-        );
-      } catch (error) {
-        console.error(
-          "Content image upload error:",
-          error
-        );
-
-        toast.error(
-          error?.response
-            ?.data?.message ||
-            error?.message ||
-            "Failed to add article image."
-        );
-      } finally {
-        setUploadingContentImage(
-          false
-        );
-
-        contentImagePositionRef.current =
-          null;
-
-        event.target.value =
-          "";
-      }
-    };
-
-  // ====================================================
-  // ADD / EDIT LINK
-  // ====================================================
-
-  const addLink = () => {
-    if (!editor) {
+    if (!href) {
+      editor.chain().focus().extendMarkRange("link").unsetLink().run();
       return;
     }
 
-    const previousUrl =
-      editor.getAttributes(
-        "link"
-      )?.href || "";
+    const chain = editor.chain().focus().extendMarkRange("link");
 
-    const url =
-      window.prompt(
-        "Enter link URL",
-        previousUrl ||
-          "https://"
-      );
-
-    if (url === null) {
-      return;
-    }
-
-    const cleanUrl =
-      normalizeLinkUrl(url);
-
-    if (!cleanUrl) {
-      editor
-        .chain()
-        .focus()
-        .extendMarkRange(
-          "link"
-        )
-        .unsetLink()
+    if (editor.state.selection.empty && !editor.isActive("link")) {
+      chain
+        .insertContent({ type: "text", text: input.trim(), marks: [{ type: "link", attrs: { href } }] })
         .run();
-
       return;
     }
 
-    editor
-      .chain()
-      .focus()
-      .extendMarkRange(
-        "link"
-      )
-      .setLink({
-        href:
-          cleanUrl,
-
-        target:
-          "_blank",
-
-        rel:
-          "noopener noreferrer",
-      })
-      .run();
+    chain.setLink({ href }).run();
   };
 
-  // ====================================================
-  // API ERROR MESSAGE
-  // ====================================================
+  const handleImageAlt = () => {
+    if (!editor || !editor.isActive("image")) return;
 
-  const getErrorMessage = (
-    error
-  ) => {
-    const responseData =
-      error?.response?.data;
+    const current = editor.getAttributes("image")?.alt || "";
+    const alt = window.prompt("Image alt text (describe the image):", current);
 
-    if (
-      responseData?.message
-    ) {
-      return responseData.message;
-    }
+    if (alt === null) return;
 
-    if (
-      Array.isArray(
-        responseData?.errors
-      ) &&
-      responseData.errors
-        .length > 0
-    ) {
-      return responseData.errors
-        .map(
-          (item) =>
-            item?.msg ||
-            item?.message ||
-            "Validation error"
-        )
-        .join(", ");
-    }
-
-    if (error?.message) {
-      return error.message;
-    }
-
-    return "Failed to save post.";
+    editor.chain().focus().updateAttributes("image", { alt: alt.trim().slice(0, 250) }).run();
   };
 
-  // ====================================================
-  // FORM VALIDATION
-  // ====================================================
+  // --------------------------------------------------
+  // VALIDATION
+  // --------------------------------------------------
 
-  const validateForm = (
-    selectedStatus
-  ) => {
-    if (
-      !formData.title.trim()
-    ) {
-      toast.error(
-        "Post title is required."
-      );
-
+  const validate = (status, html, text) => {
+    const fail = (message, tab = "content") => {
+      toast.error(message);
+      setActiveTab(tab);
       return false;
+    };
+
+    if (!form.title.trim()) return fail("Post title is required.");
+    if (!form.excerpt.trim()) return fail("Post excerpt is required.");
+    if (!form.category) return fail("Please select a category.");
+    if (!text && !html.includes("<img")) return fail("Post content is required.");
+
+    if (form.seoTitle.length > SEO_LIMITS.seoTitle) {
+      return fail(`Meta title cannot exceed ${SEO_LIMITS.seoTitle} characters.`, "seo");
     }
 
-    if (
-      !formData.excerpt.trim()
-    ) {
-      toast.error(
-        "Post excerpt is required."
-      );
-
-      return false;
+    if (form.seoDescription.length > SEO_LIMITS.seoDescription) {
+      return fail(`Meta description cannot exceed ${SEO_LIMITS.seoDescription} characters.`, "seo");
     }
 
-    if (
-      !formData.category
-    ) {
-      toast.error(
-        "Please select a category."
-      );
-
-      return false;
+    if (form.directAnswer.length > SEO_LIMITS.directAnswer) {
+      return fail(`Direct answer cannot exceed ${SEO_LIMITS.directAnswer} characters.`, "seo");
     }
 
-    if (!editor) {
-      toast.error(
-        "Editor is not ready."
-      );
-
-      return false;
+    if (form.canonicalUrl && !isAbsoluteHttpUrl(form.canonicalUrl, { httpsOnly: true })) {
+      return fail("Canonical URL must be an absolute https:// URL (or empty).", "seo");
     }
 
-    const html =
-      editor
-        .getHTML()
-        .trim();
-
-    const text =
-      editor
-        .getText()
-        .trim();
-
-    if (
-      !text &&
-      !html.includes("<img")
-    ) {
-      toast.error(
-        "Post content is required."
-      );
-
-      return false;
+    if (form.ogImage && !isAbsoluteHttpUrl(form.ogImage)) {
+      return fail("Social image must be an absolute URL (or empty).", "seo");
     }
 
-    if (
-      formData.seoTitle
-        .length > 70
-    ) {
-      toast.error(
-        "SEO title cannot exceed 70 characters."
-      );
-
-      return false;
+    if (form.faqs.length > SEO_LIMITS.faqs) {
+      return fail(`A post can have at most ${SEO_LIMITS.faqs} FAQs.`, "seo");
     }
 
-    if (
-      formData
-        .seoDescription
-        .length > 160
-    ) {
-      toast.error(
-        "SEO description cannot exceed 160 characters."
-      );
-
-      return false;
+    if (status === "published") {
+      if (!form.seoTitle.trim()) return fail("Meta title is required before publishing.", "seo");
+      if (!form.seoDescription.trim()) return fail("Meta description is required before publishing.", "seo");
     }
 
-    if (selectedStatus === "published") {
-      if (!formData.seoTitle.trim()) {
-        toast.error("SEO Title is required before publishing a post.");
-        return false;
-      }
-      if (!formData.seoDescription.trim()) {
-        toast.error("SEO Description is required before publishing a post.");
-        return false;
-      }
-    }
+    if (status === "scheduled") {
+      if (!form.scheduledAt) return fail("Please select a publish date and time.");
 
-    if (
-      selectedStatus ===
-      "scheduled"
-    ) {
-      if (
-        !formData.scheduledAt
-      ) {
-        toast.error(
-          "Please select a publish date and time."
-        );
+      const date = new Date(form.scheduledAt);
 
-        return false;
-      }
-
-      const scheduledDate =
-        new Date(
-          formData.scheduledAt
-        );
-
-      if (
-        Number.isNaN(
-          scheduledDate.getTime()
-        )
-      ) {
-        toast.error(
-          "Invalid scheduled publish date."
-        );
-
-        return false;
-      }
-
-      if (
-        scheduledDate.getTime() <=
-        Date.now()
-      ) {
-        toast.error(
-          "Scheduled publish time must be in the future."
-        );
-
-        return false;
-      }
+      if (Number.isNaN(date.getTime())) return fail("Invalid scheduled publish date.");
+      if (date.getTime() <= Date.now()) return fail("Scheduled publish time must be in the future.");
     }
 
     return true;
   };
 
-  // ====================================================
-  // SUBMIT POST
-  // ====================================================
+  // --------------------------------------------------
+  // SAVE
+  // --------------------------------------------------
 
-  const handleSubmit =
-    async (
-      selectedStatus
-    ) => {
-      if (
-        loading ||
-        uploadingCoverImage ||
-        uploadingContentImage
-      ) {
-        return;
+  const handleSave = async (statusOverride) => {
+    const status = statusOverride || form.status;
+
+    if (saving || !editor || pageLoading) return;
+
+    if (isUploading) {
+      toast.error("Please wait for image uploads to finish.");
+      return;
+    }
+
+    const html = normalizeContentHtml(editor.getHTML());
+    const text = editor.getText().trim();
+
+    if (!validate(status, html, text)) return;
+
+    const incompleteFaqs = form.faqs.filter(
+      (faq) => (faq.question.trim() || faq.answer.trim()) && !(faq.question.trim() && faq.answer.trim())
+    ).length;
+
+    const slug = finalizeSlug(form.slug) || generateSlug(form.title);
+
+    const payload = postService.buildPostPayload({
+      ...form,
+      slug,
+      status,
+      content: html,
+      coverImagePublicId: form.coverImage
+        ? form.coverImagePublicId || getMediaIdFromUrl(form.coverImage)
+        : "",
+      coverImageAlt: form.coverImage ? form.coverImageAlt : "",
+      seoKeywords: form.seoKeywords,
+    });
+
+    try {
+      setSaving(true);
+
+      const response = isEditMode
+        ? await postService.updatePost(id, payload)
+        : await postService.createPost(payload);
+
+      const saved = extractPost(response);
+      const savedId = saved?._id || saved?.id || null;
+      const indexNow = response?.indexNow || response?.data?.indexNow || null;
+      const rebuildTriggered = response?.rebuildTriggered || response?.data?.rebuildTriggered;
+
+      const nextForm = {
+        ...form,
+        status,
+        slug: saved?.slug || slug,
+        faqs: form.faqs.filter((faq) => faq.question.trim() && faq.answer.trim()),
+      };
+
+      setForm(nextForm);
+      setContentHtml(editor.getHTML());
+      setSavedSnapshot(snapshotOf(nextForm, editor.getHTML()));
+      setOriginalPost({ slug: nextForm.slug, status });
+      setLastSave({ at: new Date(), indexNow: Boolean(indexNow?.submitted) });
+
+      const messages = {
+        published: isEditMode ? "Post updated and published." : "Post published.",
+        scheduled: isEditMode ? "Post updated and scheduled." : "Post scheduled.",
+        draft: isEditMode ? "Draft saved." : "Post saved as draft.",
+      };
+
+      toast.success(messages[status] || "Post saved.");
+
+      if (incompleteFaqs > 0) {
+        toast(`${incompleteFaqs} incomplete FAQ item(s) were not saved.`, { icon: "ℹ️" });
       }
 
-      if (
-        !validateForm(
-          selectedStatus
-        )
-      ) {
-        return;
+      if (indexNow?.submitted) {
+        toast.success("IndexNow notified (Bing, Yandex & partners).", { duration: 4000 });
       }
 
-      try {
-        setLoading(true);
+      if (status === "published" && rebuildTriggered === false) {
+        toast("Static pages were not rebuilt automatically. Trigger a deploy to refresh prerendered pages.", {
+          icon: "⚠️",
+          duration: 7000,
+        });
+      }
 
-        /*
-         * Normalize all old/current article images
-         * before saving.
-         */
-        const content =
-          normalizeContentImageUrls(
-            editor.getHTML()
-          );
-
-        const tags =
-          formData.tags
-            .split(",")
-            .map((tag) =>
-              tag
-                .trim()
-                .toLowerCase()
-            )
-            .filter(Boolean);
-
-        const finalSlug =
-          formData.slug.trim()
-            ? generateSlug(
-                formData.slug
-              )
-            : generateSlug(
-                formData.title
-              );
-
-        let scheduledAt =
-          null;
-
-        if (
-          selectedStatus ===
-          "scheduled"
-        ) {
-          scheduledAt =
-            new Date(
-              formData.scheduledAt
-            ).toISOString();
-        }
-
-        // ----------------------------------------------
-        // NORMALIZE COVER IMAGE
-        // ----------------------------------------------
-
-        const rawCoverImage =
-          formData.coverImage.trim();
-
-        const finalCoverImage =
-          rawCoverImage
-            ? uploadService.resolveImageUrl?.(
-                rawCoverImage
-              ) ||
-              rawCoverImage
-            : "";
-
-        const extractedPublicId =
-          uploadService.extractGoogleDriveFileId?.(
-            rawCoverImage
-          ) || "";
-
-        const finalCoverImagePublicId =
-          formData
-            .coverImagePublicId
-            .trim() ||
-          extractedPublicId;
-
-        // ----------------------------------------------
-        // POST PAYLOAD
-        // ----------------------------------------------
-
-        const postData = {
-          title:
-            formData.title.trim(),
-
-          slug:
-            finalSlug,
-
-          excerpt:
-            formData.excerpt.trim(),
-
-          content,
-
-          coverImage:
-            finalCoverImage,
-
-          coverImagePublicId:
-            finalCoverImagePublicId,
-
-          coverImageAlt:
-            formData.coverImageAlt.trim(),
-
-          category:
-            formData.category,
-
-          status:
-            selectedStatus,
-
-          scheduledAt,
-
-          featured:
-            Boolean(
-              formData.featured
-            ),
-
-          tags,
-
-          seoTitle:
-            formData.seoTitle.trim(),
-
-          seoDescription:
-            formData
-              .seoDescription
-              .trim(),
-
-          seoKeywords:
-            formData
-              .seoKeywords
-              .trim(),
-        };
-
-        let response;
-        if (isEditMode) {
-          response = await postService.updatePost(
-            id,
-            postData
-          );
-
-          if (
-            selectedStatus ===
-            "published"
-          ) {
-            toast.success(
-              "Post updated and published successfully!"
-            );
-            if (!response?.rebuildTriggered && !response?.data?.rebuildTriggered) {
-              toast(
-                "Notice: VERCEL_DEPLOY_HOOK_URL is not set in backend env. Trigger a deploy on Vercel to rebuild static pages.",
-                { icon: "⚠️", duration: 7000 }
-              );
-            }
-          } else if (
-            selectedStatus ===
-            "scheduled"
-          ) {
-            toast.success(
-              "Post updated and scheduled successfully!"
-            );
-          } else {
-            toast.success(
-              "Post updated successfully!"
-            );
-          }
+      if (!isEditMode) {
+        if (savedId) {
+          skipLoadIdRef.current = String(savedId);
+          setLoadedId(String(savedId));
+          onCreated?.(String(savedId));
+          navigate(`/admin/posts/edit/${savedId}`, { replace: true });
         } else {
-          response = await postService.createPost(
-            postData
-          );
-
-          if (
-            selectedStatus ===
-            "published"
-          ) {
-            toast.success(
-              "Post published successfully!"
-            );
-            if (!response?.rebuildTriggered && !response?.data?.rebuildTriggered) {
-              toast(
-                "Notice: VERCEL_DEPLOY_HOOK_URL is not set in backend env. Trigger a deploy on Vercel to rebuild static pages.",
-                { icon: "⚠️", duration: 7000 }
-              );
-            }
-          } else if (
-            selectedStatus ===
-            "scheduled"
-          ) {
-            toast.success(
-              "Post scheduled successfully!"
-            );
-          } else {
-            toast.success(
-              "Post saved as draft successfully!"
-            );
-          }
+          navigate("/admin/posts");
         }
+      }
+    } catch (error) {
+      console.error("Save post error:", error);
+      toast.error(getErrorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  };
 
-        navigate(
-          "/admin/posts"
-        );
-      } catch (error) {
-        console.error(
-          "Save post error:",
-          error
-        );
+  // Ctrl/Cmd + S
+  useEffect(() => {
+    saveRef.current = handleSave;
+  });
 
-        toast.error(
-          getErrorMessage(
-            error
-          )
-        );
-      } finally {
-        setLoading(false);
+  useEffect(() => {
+    const handler = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        saveRef.current?.();
       }
     };
 
-  // ====================================================
-  // LOADING
-  // ====================================================
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
 
-  if (pageLoading) {
-    return (
-      <div className="flex min-h-[450px] items-center justify-center">
-        <div className="text-center">
-          <div className="mx-auto h-9 w-9 animate-spin rounded-full border-[3px] border-slate-200 border-t-[#0796A8]" />
+  // --------------------------------------------------
+  // RENDER
+  // --------------------------------------------------
 
-          <p className="mt-3 text-sm font-medium text-slate-500">
-            Loading post...
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const primaryLabel = {
+    draft: "Save draft",
+    published: originalPost?.status === "published" ? "Update" : "Publish",
+    scheduled: "Schedule",
+  }[form.status];
 
-  // ====================================================
-  // UI
-  // ====================================================
+  const publicUrl = getPostPublicUrl(form.slug);
+  const selectedCategory = categories.find((category) => (category._id || category.id) === form.category);
 
   return (
     <div className="pb-10">
-      {/* =================================================
-          CONTENT IMAGE INPUT
-      ================================================= */}
-
+      <input ref={coverInputRef} type="file" accept={MEDIA_ACCEPT} className="hidden" onChange={handleCoverInput} />
       <input
-        ref={
-          contentImageInputRef
-        }
+        ref={contentInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/avif"
-        onChange={
-          handleContentImageUpload
-        }
+        accept={MEDIA_ACCEPT}
+        multiple
         className="hidden"
+        onChange={handleContentInput}
       />
 
-      {/* =================================================
-          HEADER
-      ================================================= */}
-
-      <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      {/* HEADER */}
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="mb-2 flex items-center gap-2">
-            <span className="h-[2px] w-5 bg-[#0796A8]" />
-
-            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#07899a]">
-              Blog Management
-            </span>
-          </div>
-
-          <h1 className="text-2xl font-bold tracking-[-0.025em] text-[#071923] sm:text-3xl">
-            {isEditMode
-              ? "Edit Post"
-              : "Create Post"}
+          <Link
+            to="/admin/posts"
+            className="mb-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-[#071923]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> All posts
+          </Link>
+          <h1 className="text-xl font-bold tracking-[-0.02em] text-[#071923] sm:text-2xl">
+            {isEditMode ? "Edit post" : "New post"}
           </h1>
-
-          <p className="mt-1 text-sm text-slate-500">
-            Create, format and publish
-            DevZore Journal articles.
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+            <span className="inline-flex items-center gap-1">
+              <Clock className="h-3 w-3" /> {readingTime} min read · {analysis.words.toLocaleString()} words
+            </span>
+            {isDirty ? (
+              <span className="font-semibold text-amber-600">Unsaved changes</span>
+            ) : lastSave ? (
+              <span className="inline-flex items-center gap-1 text-emerald-600">
+                <CheckCircle2 className="h-3 w-3" />
+                Saved {lastSave.at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                {lastSave.indexNow && " · IndexNow notified"}
+              </span>
+            ) : null}
           </p>
         </div>
 
-        <Link
-          to="/admin/posts"
-          className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-[#071923]"
-        >
-          ← Back to Posts
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {originalPost?.status === "published" && form.slug && (
+            <a
+              href={`/blog/${form.slug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <ExternalLink className="h-3.5 w-3.5" /> View
+            </a>
+          )}
+          {form.status !== "draft" && (
+            <button
+              type="button"
+              onClick={() => {
+                setField("status", "draft");
+                handleSave("draft");
+              }}
+              disabled={saving || pageLoading}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              <FileText className="h-3.5 w-3.5" /> Save as draft
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => handleSave()}
+            disabled={saving || pageLoading || isUploading}
+            title="Ctrl/Cmd + S"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#071923] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0b2633] disabled:opacity-50"
+          >
+            {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+            {saving ? "Saving..." : primaryLabel}
+          </button>
+        </div>
       </div>
 
-      {/* =================================================
-          PAGE GRID
-      ================================================= */}
+      {pageLoading && (
+        <div className="mb-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
+          <Loader2 className="h-4 w-4 animate-spin text-[#0796A8]" /> Loading post...
+        </div>
+      )}
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        {/* ===============================================
-            MAIN COLUMN
-        =============================================== */}
-
+      <div
+        className={`grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_320px] ${
+          pageLoading ? "pointer-events-none opacity-50" : ""
+        }`}
+      >
+        {/* MAIN COLUMN */}
         <div className="min-w-0 space-y-3.5">
-          {/* =============================================
-              POST INFORMATION
-          ============================================= */}
+          {/* TABS */}
+          <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1">
+            {[
+              { value: "content", label: "Content", icon: FileText },
+              { value: "seo", label: "SEO · GEO · AEO", icon: SearchCheck },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.value;
 
-          <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-4">
-            <h2 className="mb-5 text-lg font-bold text-[#071923]">
-              Post Information
-            </h2>
-
-            <div className="space-y-5">
-              {/* TITLE */}
-
-              <div>
-                <label
-                  htmlFor="post-title"
-                  className="mb-2 block text-sm font-medium text-slate-700"
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  onClick={() => setActiveTab(tab.value)}
+                  className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                    active ? "bg-[#071923] text-white" : "text-slate-600 hover:bg-slate-100"
+                  }`}
                 >
+                  <Icon className="h-3.5 w-3.5" />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* CONTENT TAB (kept mounted so the editor instance persists) */}
+          <div className={activeTab === "content" ? "space-y-3.5" : "hidden"}>
+            <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+              <div>
+                <label htmlFor="post-title" className="mb-1.5 block text-xs font-semibold text-slate-700">
                   Title
                 </label>
-
                 <input
                   id="post-title"
                   type="text"
-                  name="title"
-                  value={
-                    formData.title
-                  }
-                  onChange={
-                    handleTitleChange
-                  }
-                  placeholder="Enter post title"
+                  value={form.title}
+                  onChange={handleTitleChange}
                   maxLength={200}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs outline-none transition focus:border-[#0796A8] focus:ring-4 focus:ring-[#0796A8]/10"
+                  placeholder="A clear, keyword-led headline"
+                  className={`${inputClass} text-sm font-semibold`}
                 />
               </div>
 
-              {/* SLUG */}
-
               <div>
-                <label
-                  htmlFor="post-slug"
-                  className="mb-2 block text-sm font-medium text-slate-700"
-                >
-                  Slug
-                </label>
-
-                <input
-                  id="post-slug"
-                  type="text"
-                  name="slug"
-                  value={
-                    formData.slug
-                  }
-                  onChange={
-                    handleSlugChange
-                  }
-                  placeholder="your-post-slug"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs outline-none transition focus:border-[#0796A8] focus:ring-4 focus:ring-[#0796A8]/10"
-                />
-
-                <p className="mt-1.5 text-[11px] text-slate-400">
-                  Example:
-                  your-blog-post-title
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                  <label htmlFor="post-slug" className="text-xs font-semibold text-slate-700">
+                    Slug
+                  </label>
+                  <div className="flex items-center gap-3">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-slate-500">
+                      <input
+                        type="checkbox"
+                        checked={removeStopWords}
+                        onChange={(event) => {
+                          setRemoveStopWords(event.target.checked);
+                          if (slugAuto) regenerateSlug(event.target.checked);
+                        }}
+                        className="h-3.5 w-3.5 accent-[#0796A8]"
+                      />
+                      Remove stop words
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => regenerateSlug()}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#07899a] hover:underline"
+                    >
+                      <RefreshCw className="h-3 w-3" /> Regenerate
+                    </button>
+                  </div>
+                </div>
+                <div className="flex items-stretch overflow-hidden rounded-xl border border-slate-200 focus-within:border-[#0796A8] focus-within:ring-4 focus-within:ring-[#0796A8]/10">
+                  <span className="hidden items-center border-r border-slate-200 bg-slate-50 px-3 text-[11px] text-slate-400 sm:flex">
+                    devzore.com/blog/
+                  </span>
+                  <input
+                    id="post-slug"
+                    type="text"
+                    value={form.slug}
+                    onChange={handleSlugChange}
+                    onBlur={() => setField("slug", finalizeSlug(form.slug))}
+                    placeholder="your-post-slug"
+                    className="min-w-0 flex-1 px-3 py-2 text-xs outline-none"
+                  />
+                </div>
+                <p className="mt-1 flex flex-wrap justify-between gap-2 text-[11px] text-slate-400">
+                  <span className="truncate">{publicUrl}</span>
+                  <span>
+                    {form.slug.length}/75 {slugAuto && "· follows title"}
+                  </span>
                 </p>
+                {slugChangedOnPublished && (
+                  <p className="mt-1 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800">
+                    Changing the slug of a published post changes its URL. Make sure a redirect from /blog/
+                    {originalPost.slug} exists.
+                  </p>
+                )}
               </div>
 
-              {/* EXCERPT */}
-
               <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <label
-                    htmlFor="post-excerpt"
-                    className="block text-sm font-medium text-slate-700"
-                  >
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label htmlFor="post-excerpt" className="text-xs font-semibold text-slate-700">
                     Excerpt
                   </label>
-
-                  <span className="text-[11px] text-slate-400">
-                    {
-                      formData
-                        .excerpt
-                        .length
-                    }
-                    /300
-                  </span>
+                  <span className="text-[11px] text-slate-400">{form.excerpt.length}/300</span>
                 </div>
-
                 <textarea
                   id="post-excerpt"
-                  name="excerpt"
-                  value={
-                    formData.excerpt
-                  }
-                  onChange={
-                    handleChange
-                  }
-                  rows={4}
+                  rows={3}
                   maxLength={300}
-                  placeholder="Write a concise introduction that explains what the article covers..."
-                  className="w-full resize-none rounded-xl border border-slate-200 px-3 py-1.5 text-xs leading-6 outline-none transition focus:border-[#0796A8] focus:ring-4 focus:ring-[#0796A8]/10"
+                  value={form.excerpt}
+                  onChange={(event) => setField("excerpt", event.target.value)}
+                  placeholder="One or two sentences summarizing what the reader will learn."
+                  className={`${inputClass} resize-none leading-5`}
                 />
-
-                <p className="mt-1.5 text-[11px] leading-5 text-slate-400">
-                  This appears below the
-                  article title and can also
-                  be used as the short
-                  article summary.
-                </p>
               </div>
-            </div>
-          </section>
+            </section>
 
-          {/* =============================================
-              ARTICLE EDITOR
-          ============================================= */}
-
-          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="border-b border-slate-200 px-5 py-4 sm:px-6">
-              <h2 className="text-lg font-bold text-[#071923]">
-                Article Content
-              </h2>
-
-              <p className="mt-1 text-[11px] text-slate-500">
-                Use headings,
-                paragraphs, lists,
-                links and images to
-                structure the article.
-              </p>
-            </div>
-
-            {/* TOOLBAR */}
-
-            {editor && (
-              <div className="sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b border-slate-200 bg-[#f8fafb] p-3">
-                <ToolbarButton
-                  active={
-                    editor.isActive(
-                      "paragraph"
-                    )
-                  }
-                  onClick={() =>
-                    editor
-                      .chain()
-                      .focus()
-                      .setParagraph()
-                      .run()
-                  }
-                >
-                  P
-                </ToolbarButton>
-
-                <ToolbarDivider />
-
-                {/*
-                 * No H1 here.
-                 *
-                 * Public blog title is already H1.
-                 */}
-
-                <ToolbarButton
-                  active={
-                    editor.isActive(
-                      "heading",
-                      {
-                        level: 2,
-                      }
-                    )
-                  }
-                  onClick={() =>
-                    editor
-                      .chain()
-                      .focus()
-                      .toggleHeading({
-                        level: 2,
-                      })
-                      .run()
-                  }
-                >
-                  H2
-                </ToolbarButton>
-
-                <ToolbarButton
-                  active={
-                    editor.isActive(
-                      "heading",
-                      {
-                        level: 3,
-                      }
-                    )
-                  }
-                  onClick={() =>
-                    editor
-                      .chain()
-                      .focus()
-                      .toggleHeading({
-                        level: 3,
-                      })
-                      .run()
-                  }
-                >
-                  H3
-                </ToolbarButton>
-
-                <ToolbarButton
-                  active={
-                    editor.isActive(
-                      "heading",
-                      {
-                        level: 4,
-                      }
-                    )
-                  }
-                  onClick={() =>
-                    editor
-                      .chain()
-                      .focus()
-                      .toggleHeading({
-                        level: 4,
-                      })
-                      .run()
-                  }
-                >
-                  H4
-                </ToolbarButton>
-
-                <ToolbarDivider />
-
-                <ToolbarButton
-                  active={
-                    editor.isActive(
-                      "bold"
-                    )
-                  }
-                  onClick={() =>
-                    editor
-                      .chain()
-                      .focus()
-                      .toggleBold()
-                      .run()
-                  }
-                >
-                  <strong>B</strong>
-                </ToolbarButton>
-
-                <ToolbarButton
-                  active={
-                    editor.isActive(
-                      "italic"
-                    )
-                  }
-                  onClick={() =>
-                    editor
-                      .chain()
-                      .focus()
-                      .toggleItalic()
-                      .run()
-                  }
-                >
-                  <em>I</em>
-                </ToolbarButton>
-
-                <ToolbarButton
-                  active={
-                    editor.isActive(
-                      "strike"
-                    )
-                  }
-                  onClick={() =>
-                    editor
-                      .chain()
-                      .focus()
-                      .toggleStrike()
-                      .run()
-                  }
-                >
-                  <span className="line-through">
-                    S
-                  </span>
-                </ToolbarButton>
-
-                <ToolbarDivider />
-
-                <ToolbarButton
-                  active={
-                    editor.isActive(
-                      "bulletList"
-                    )
-                  }
-                  onClick={() =>
-                    editor
-                      .chain()
-                      .focus()
-                      .toggleBulletList()
-                      .run()
-                  }
-                >
-                  • List
-                </ToolbarButton>
-
-                <ToolbarButton
-                  active={
-                    editor.isActive(
-                      "orderedList"
-                    )
-                  }
-                  onClick={() =>
-                    editor
-                      .chain()
-                      .focus()
-                      .toggleOrderedList()
-                      .run()
-                  }
-                >
-                  1. List
-                </ToolbarButton>
-
-                <ToolbarButton
-                  active={
-                    editor.isActive(
-                      "blockquote"
-                    )
-                  }
-                  onClick={() =>
-                    editor
-                      .chain()
-                      .focus()
-                      .toggleBlockquote()
-                      .run()
-                  }
-                >
-                  Quote
-                </ToolbarButton>
-
-                <ToolbarDivider />
-
-                <ToolbarButton
-                  active={
-                    editor.isActive(
-                      "link"
-                    )
-                  }
-                  onClick={
-                    addLink
-                  }
-                >
-                  🔗 Link
-                </ToolbarButton>
-
-                <ToolbarButton
-                  disabled={
-                    uploadingContentImage
-                  }
-                  onClick={
-                    openContentImagePicker
-                  }
-                >
-                  {uploadingContentImage
-                    ? "Uploading..."
-                    : "🖼 Image"}
-                </ToolbarButton>
-
-                <ToolbarDivider />
-
-                <ToolbarButton
-                  disabled={
-                    !editor
-                      .can()
-                      .undo()
-                  }
-                  onClick={() =>
-                    editor
-                      .chain()
-                      .focus()
-                      .undo()
-                      .run()
-                  }
-                >
-                  ↶
-                </ToolbarButton>
-
-                <ToolbarButton
-                  disabled={
-                    !editor
-                      .can()
-                      .redo()
-                  }
-                  onClick={() =>
-                    editor
-                      .chain()
-                      .focus()
-                      .redo()
-                      .run()
-                  }
-                >
-                  ↷
-                </ToolbarButton>
+            <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 sm:px-5">
+                <div>
+                  <h2 className="text-sm font-bold text-[#071923]">Article content</h2>
+                  <p className="text-[11px] text-slate-500">
+                    The post title is the H1 — start sections with H2. Drop or paste images to upload.
+                  </p>
+                </div>
+                <span className="text-[11px] text-slate-400">
+                  {analysis.h2s.length} H2 · {analysis.internalLinks} internal / {analysis.externalLinks} external links
+                </span>
               </div>
-            )}
 
-            {/* EDITOR */}
+              {editor && (
+                <EditorToolbar
+                  editor={editor}
+                  onLink={handleLink}
+                  onUploadImage={() => contentInputRef.current?.click()}
+                  onLibraryImage={() => openLibrary("content")}
+                  onImageAlt={handleImageAlt}
+                  uploading={uploadingContent}
+                />
+              )}
 
-            <div className="admin-tiptap-content">
-              <EditorContent
-                editor={editor}
-              />
-            </div>
+              {uploads.some((upload) => upload.target === "content") && (
+                <div className="border-b border-slate-200 bg-slate-50 p-2">
+                  <UploadList
+                    uploads={uploads.filter((upload) => upload.target === "content")}
+                    onDismiss={dismissUpload}
+                  />
+                </div>
+              )}
 
-            <div className="border-t border-slate-200 bg-slate-50 px-5 py-3">
-              <p className="text-[10px] leading-5 text-slate-500">
-                Article images are
-                uploaded to Google Drive,
-                then stored inside the
-                article using a permanent
-                DevZore backend image URL.
-              </p>
-            </div>
-          </section>
+              <div className="admin-tiptap-content">
+                <EditorContent editor={editor} />
+              </div>
+            </section>
+          </div>
+
+          {/* SEO TAB */}
+          <div className={activeTab === "seo" ? "" : "hidden"}>
+            <PostSeoPanel form={form} onField={setField} analysis={analysis} onPickOgImage={() => openLibrary("og")} />
+          </div>
         </div>
 
-        {/* ===============================================
-            SIDEBAR
-        =============================================== */}
-
+        {/* SIDEBAR */}
         <aside className="space-y-3.5">
-          {/* =============================================
-              PUBLISH
-          ============================================= */}
+          {/* PUBLISH */}
+          <section className="rounded-xl border border-slate-200 bg-white p-4">
+            <h2 className="mb-3 text-sm font-bold text-[#071923]">Publish</h2>
 
-          <section className="rounded-xl border border-slate-200 bg-white p-5">
-            <h2 className="mb-5 text-lg font-bold text-[#071923]">
-              Publish
-            </h2>
+            <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
+              {STATUS_OPTIONS.map((option) => {
+                const Icon = option.icon;
+                const active = form.status === option.value;
 
-            <div className="space-y-4">
-              <div>
-                <label
-                  htmlFor="post-status"
-                  className="mb-2 block text-sm font-medium text-slate-700"
-                >
-                  Status
-                </label>
-
-                <select
-                  id="post-status"
-                  name="status"
-                  value={
-                    formData.status
-                  }
-                  onChange={
-                    handleChange
-                  }
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none transition focus:border-[#0796A8]"
-                >
-                  <option value="draft">
-                    Draft
-                  </option>
-
-                  <option value="published">
-                    Published
-                  </option>
-
-                  <option value="scheduled">
-                    Scheduled
-                  </option>
-                </select>
-              </div>
-
-              {formData.status ===
-                "scheduled" && (
-                <div>
-                  <label
-                    htmlFor="post-scheduled-at"
-                    className="mb-2 block text-sm font-medium text-slate-700"
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setField("status", option.value)}
+                    className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition ${
+                      active ? "bg-white text-[#071923] shadow-sm" : "text-slate-500 hover:text-slate-800"
+                    }`}
                   >
-                    Publish Date &
-                    Time
-                  </label>
+                    <Icon className="h-3.5 w-3.5" />
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
 
-                  <input
-                    id="post-scheduled-at"
-                    type="datetime-local"
-                    name="scheduledAt"
-                    value={
-                      formData.scheduledAt
-                    }
-                    onChange={
-                      handleChange
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-[12px] outline-none transition focus:border-[#0796A8]"
-                  />
-
-                  <p className="mt-2 text-[10px] leading-5 text-slate-500">
-                    The time is selected
-                    in your browser's
-                    local timezone and
-                    converted to UTC when
-                    saved.
-                  </p>
-                </div>
-              )}
-
-              <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 px-3 py-3">
+            {form.status === "scheduled" && (
+              <div className="mt-3">
+                <label htmlFor="scheduled-at" className="mb-1.5 block text-[11px] font-semibold text-slate-600">
+                  Publish on
+                </label>
                 <input
-                  type="checkbox"
-                  name="featured"
-                  checked={
-                    formData.featured
-                  }
-                  onChange={
-                    handleChange
-                  }
-                  className="h-4 w-4 accent-[#0796A8]"
+                  id="scheduled-at"
+                  type="datetime-local"
+                  value={form.scheduledAt}
+                  min={toDateTimeLocalValue(new Date())}
+                  onChange={(event) => setField("scheduledAt", event.target.value)}
+                  className={inputClass}
                 />
+              </div>
+            )}
 
-                <span className="text-sm text-slate-700">
-                  Featured post
-                </span>
+            <label className="mt-3 flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700">
+                <Star className="h-3.5 w-3.5 text-amber-500" /> Featured post
+              </span>
+              <input
+                type="checkbox"
+                checked={form.featured}
+                onChange={(event) => setField("featured", event.target.checked)}
+                className="h-4 w-4 accent-[#0796A8]"
+              />
+            </label>
+
+            <dl className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
+              <div className="rounded-lg bg-slate-50 px-2.5 py-2">
+                <dt className="text-slate-400">Reading time</dt>
+                <dd className="font-semibold text-slate-700">{readingTime} min</dd>
+              </div>
+              <div className="rounded-lg bg-slate-50 px-2.5 py-2">
+                <dt className="text-slate-400">Words</dt>
+                <dd className="font-semibold text-slate-700">{analysis.words.toLocaleString()}</dd>
+              </div>
+            </dl>
+
+            {form.noindex && (
+              <p className="mt-3 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800">
+                noindex is on — this post is hidden from search engines.
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={() => handleSave()}
+              disabled={saving || pageLoading || isUploading}
+              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0796A8] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#068596] disabled:opacity-50"
+            >
+              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+              {saving ? "Saving..." : primaryLabel}
+            </button>
+            <p className="mt-1.5 text-center text-[10px] text-slate-400">
+              Publishing or updating notifies IndexNow automatically.
+            </p>
+          </section>
+
+          {/* CATEGORY & TAGS */}
+          <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+            <div>
+              <label htmlFor="post-category" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Category
               </label>
+              <select
+                id="post-category"
+                value={form.category}
+                onChange={(event) => setField("category", event.target.value)}
+                className={inputClass}
+              >
+                <option value="">Select a category</option>
+                {categories.map((category) => (
+                  <option key={category._id || category.id} value={category._id || category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+              {categories.length === 0 && (
+                <p className="mt-1 text-[11px] text-slate-400">
+                  No categories yet.{" "}
+                  <Link to="/admin/categories" className="font-semibold text-[#07899a] hover:underline">
+                    Create one
+                  </Link>
+                </p>
+              )}
+              {selectedCategory?.description && (
+                <p className="mt-1 text-[11px] text-slate-400">{selectedCategory.description}</p>
+              )}
+            </div>
 
+            <div>
+              <label htmlFor="post-tags" className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-slate-700">
+                <Tag className="h-3.5 w-3.5" /> Tags
+              </label>
+              <ChipsInput
+                id="post-tags"
+                values={form.tags}
+                onChange={(tags) => setField("tags", tags)}
+                placeholder="Enter or comma to add"
+                lowercase
+                maxItems={20}
+                maxLength={40}
+                ariaLabel="Tags"
+              />
+              <p className="mt-1 text-[10px] text-slate-400">Backspace removes the last tag.</p>
+            </div>
+          </section>
+
+          {/* COVER IMAGE */}
+          <section className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-[#071923]">Cover image</h2>
               <button
                 type="button"
-                disabled={
-                  loading ||
-                  uploadingCoverImage ||
-                  uploadingContentImage ||
-                  !formData.category ||
-                  (formData.status ===
-                    "scheduled" &&
-                    !formData.scheduledAt)
-                }
-                onClick={() =>
-                  handleSubmit(
-                    formData.status
-                  )
-                }
-                className="w-full rounded-xl bg-[#071923] py-3 text-[12px] font-semibold text-white transition hover:bg-[#0b2a37] disabled:cursor-not-allowed disabled:opacity-50"
+                onClick={() => openLibrary("cover")}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#07899a] hover:underline"
               >
-                {loading
-                  ? "Saving..."
-                  : isEditMode
-                    ? formData.status ===
-                      "published"
-                      ? "Update & Publish"
-                      : formData.status ===
-                          "scheduled"
-                        ? "Update Schedule"
-                        : "Update Post"
-                    : formData.status ===
-                        "published"
-                      ? "Publish Post"
-                      : formData.status ===
-                          "scheduled"
-                        ? "Schedule Post"
-                        : "Save Draft"}
+                <Images className="h-3.5 w-3.5" /> Library
               </button>
-
-              {!formData.category && (
-                <p className="text-[10px] text-red-500">
-                  Select a category
-                  before saving.
-                </p>
-              )}
-            </div>
-          </section>
-
-          {/* =============================================
-              CATEGORY
-          ============================================= */}
-
-          <section className="rounded-xl border border-slate-200 bg-white p-5">
-            <h2 className="mb-4 text-lg font-bold text-[#071923]">
-              Category
-            </h2>
-
-            <select
-              name="category"
-              value={
-                formData.category
-              }
-              onChange={
-                handleChange
-              }
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none transition focus:border-[#0796A8]"
-            >
-              <option value="">
-                Select category
-              </option>
-
-              {categories.map(
-                (category) => {
-                  const categoryId =
-                    category._id ||
-                    category.id;
-
-                  if (!categoryId) {
-                    return null;
-                  }
-
-                  return (
-                    <option
-                      key={
-                        categoryId
-                      }
-                      value={
-                        categoryId
-                      }
-                    >
-                      {
-                        category.name
-                      }
-                    </option>
-                  );
-                }
-              )}
-            </select>
-
-            {categories.length ===
-              0 && (
-              <p className="mt-2 text-[10px] text-red-500">
-                No categories found.
-                Create a category first.
-              </p>
-            )}
-          </section>
-
-          {/* =============================================
-              COVER IMAGE
-          ============================================= */}
-
-          <section className="rounded-xl border border-slate-200 bg-white p-5">
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-bold text-[#071923]">
-                  Cover Image
-                </h2>
-
-                <p className="mt-1 text-[10px] leading-5 text-slate-500">
-                  Optional. Recommended
-                  for blog cards, article
-                  pages and social
-                  sharing.
-                </p>
-              </div>
-
-              {formData.coverImage && (
-                <button
-                  type="button"
-                  onClick={
-                    handleRemoveCoverImage
-                  }
-                  className="text-[10px] font-semibold text-red-500 hover:text-red-600"
-                >
-                  Remove
-                </button>
-              )}
             </div>
 
-            <input
-              type="file"
-              id="coverImageUpload"
-              accept="image/jpeg,image/png,image/webp,image/avif"
-              onChange={
-                handleCoverImageUpload
-              }
-              disabled={
-                uploadingCoverImage
-              }
-              className="hidden"
-            />
-
-            <label
-              htmlFor="coverImageUpload"
-              className={`flex min-h-[46px] w-full items-center justify-center rounded-xl border border-dashed px-3 py-1.5 text-xs text-center text-[12px] font-semibold transition ${
-                uploadingCoverImage
-                  ? "cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400"
-                  : "cursor-pointer border-[#0796A8]/40 bg-[#0796A8]/5 text-[#07899a] hover:bg-[#0796A8]/10"
+            <div
+              {...coverDropHandlers}
+              className={`relative overflow-hidden rounded-xl border-2 border-dashed transition ${
+                coverDragOver ? "border-[#0796A8] bg-[#0796A8]/5" : "border-slate-200"
               }`}
             >
-              {uploadingCoverImage
-                ? "Uploading..."
-                : formData.coverImage
-                  ? "Replace Cover Image"
-                  : "📸 Choose Cover Image"}
-            </label>
+              {form.coverImage && !coverPreviewFailed ? (
+                <div className="group relative">
+                  <img
+                    src={form.coverImage}
+                    alt={form.coverImageAlt || "Cover preview"}
+                    onError={() => setCoverPreviewFailed(true)}
+                    className="aspect-[1.91/1] w-full object-cover"
+                  />
+                  <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/50 opacity-0 transition group-hover:opacity-100">
+                    <button
+                      type="button"
+                      onClick={() => coverInputRef.current?.click()}
+                      className="rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-800"
+                    >
+                      Replace
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForm((previous) => ({
+                          ...previous,
+                          coverImage: "",
+                          coverImagePublicId: "",
+                          coverImageAlt: "",
+                        }));
+                        setCoverPreviewFailed(false);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg bg-red-600 px-2.5 py-1.5 text-[11px] font-semibold text-white"
+                    >
+                      <X className="h-3 w-3" /> Remove
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => coverInputRef.current?.click()}
+                  disabled={uploadingCover}
+                  className="flex aspect-[1.91/1] w-full flex-col items-center justify-center gap-1.5 px-4 text-center text-[11px] text-slate-500 hover:text-[#0796A8]"
+                >
+                  {uploadingCover ? (
+                    <Loader2 className="h-6 w-6 animate-spin" />
+                  ) : coverPreviewFailed ? (
+                    <ImageIcon className="h-6 w-6 text-red-400" />
+                  ) : (
+                    <UploadCloud className="h-6 w-6" />
+                  )}
+                  <span className="font-semibold">
+                    {coverPreviewFailed ? "Image could not be loaded — upload a new one" : "Click or drop an image"}
+                  </span>
+                  <span className="text-[10px] text-slate-400">1200×630 recommended · max 8 MB · converted to WebP</span>
+                </button>
+              )}
 
-            <p className="mt-2 text-[10px] leading-5 text-slate-400">
-              JPG, PNG, WebP or AVIF ·
-              Max 5 MB · Server
-              automatically converts
-              and compresses to WebP.
-            </p>
-
-            {/* OR */}
-
-            <div className="my-4 flex items-center gap-3">
-              <div className="h-px flex-1 bg-slate-200" />
-
-              <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                or
-              </span>
-
-              <div className="h-px flex-1 bg-slate-200" />
+              {coverDragOver && (
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#0796A8]/15 text-xs font-semibold text-[#07697a]">
+                  Drop to upload cover
+                </div>
+              )}
             </div>
 
-            {/* MANUAL URL */}
-
-            <label
-              htmlFor="cover-image-url"
-              className="mb-2 block text-[11px] font-medium text-slate-600"
-            >
-              Image URL
-            </label>
-
-            <input
-              id="cover-image-url"
-              type="url"
-              name="coverImage"
-              value={
-                formData.coverImage
-              }
-              onChange={
-                handleCoverUrlChange
-              }
-              onBlur={
-                handleCoverUrlBlur
-              }
-              placeholder="https://..."
-              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[11px] outline-none transition focus:border-[#0796A8]"
-            />
-
-            {/* PREVIEW */}
-
-            {getBlogImageUrl(
-              formData
-            ) &&
-              !coverPreviewFailed && (
-                <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
-                  <img
-                    key={
-                      formData.coverImage
-                    }
-                    src={getBlogImageUrl(
-                      formData
-                    )}
-                    alt={
-                      formData.coverImageAlt ||
-                      "Cover preview"
-                    }
-                    loading="lazy"
-                    decoding="async"
-                    onError={() =>
-                      setCoverPreviewFailed(
-                        true
-                      )
-                    }
-                    className="h-44 w-full object-cover"
-                  />
-                </div>
-              )}
-
-            {formData.coverImage &&
-              coverPreviewFailed && (
-                <div className="mt-4 flex min-h-[120px] items-center justify-center rounded-xl border border-red-100 bg-red-50 px-4 text-center">
-                  <p className="text-[11px] leading-5 text-red-500">
-                    Image preview could
-                    not be loaded. Check
-                    the image URL or
-                    upload the image
-                    again.
-                  </p>
-                </div>
-              )}
-
-            {formData
-              .coverImagePublicId && (
-              <p className="mt-2 truncate text-[9px] text-slate-400">
-                Drive ID:{" "}
-                {
-                  formData
-                    .coverImagePublicId
-                }
-              </p>
+            {uploads.some((upload) => upload.target === "cover") && (
+              <div className="mt-2">
+                <UploadList uploads={uploads.filter((upload) => upload.target === "cover")} onDismiss={dismissUpload} />
+              </div>
             )}
-          </section>
 
-          {/* =============================================
-              IMAGE SEO
-          ============================================= */}
-
-          <section className="rounded-xl border border-slate-200 bg-white p-5">
-            <h2 className="mb-4 text-lg font-bold text-[#071923]">
-              Image SEO
-            </h2>
-
-            <label
-              htmlFor="cover-image-alt"
-              className="mb-2 block text-sm font-medium text-slate-700"
-            >
-              Cover Image Alt
-            </label>
-
-            <input
-              id="cover-image-alt"
-              type="text"
-              name="coverImageAlt"
-              value={
-                formData.coverImageAlt
-              }
-              onChange={
-                handleChange
-              }
-              maxLength={160}
-              placeholder="Describe the image naturally"
-              className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs outline-none transition focus:border-[#0796A8]"
-            />
-
-            <p className="mt-2 text-[10px] leading-5 text-slate-400">
-              Describe what the image
-              actually shows. Avoid
-              keyword stuffing.
-            </p>
-          </section>
-
-          {/* =============================================
-              TAGS
-          ============================================= */}
-
-          <section className="rounded-xl border border-slate-200 bg-white p-5">
-            <h2 className="mb-4 text-lg font-bold text-[#071923]">
-              Tags
-            </h2>
-
-            <input
-              type="text"
-              name="tags"
-              value={
-                formData.tags
-              }
-              onChange={
-                handleChange
-              }
-              placeholder="web development, saas, seo"
-              className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs outline-none transition focus:border-[#0796A8]"
-            />
-
-            <p className="mt-2 text-[10px] text-slate-400">
-              Separate tags with commas.
-            </p>
-          </section>
-
-          {/* =============================================
-              SEO SETTINGS
-          ============================================= */}
-
-          <section className="rounded-xl border border-slate-200 bg-white p-5">
-            <h2 className="mb-5 text-lg font-bold text-[#071923]">
-              SEO Settings
-            </h2>
-
-            <div className="space-y-4">
-              {/* SEO TITLE */}
-
+            <div className="mt-3 space-y-2">
               <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <label className="text-sm font-medium text-slate-700">
-                    SEO Title
-                  </label>
-
-                  <span className="text-[10px] text-slate-400">
-                    {
-                      formData
-                        .seoTitle
-                        .length
-                    }
-                    /70
-                  </span>
-                </div>
-
-                <input
-                  type="text"
-                  name="seoTitle"
-                  value={
-                    formData.seoTitle
-                  }
-                  onChange={
-                    handleChange
-                  }
-                  maxLength={70}
-                  placeholder="SEO title"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs outline-none transition focus:border-[#0796A8]"
-                />
-              </div>
-
-              {/* SEO DESCRIPTION */}
-
-              <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <label className="text-sm font-medium text-slate-700">
-                    SEO Description
-                  </label>
-
-                  <span className="text-[10px] text-slate-400">
-                    {
-                      formData
-                        .seoDescription
-                        .length
-                    }
-                    /160
-                  </span>
-                </div>
-
-                <textarea
-                  name="seoDescription"
-                  value={
-                    formData.seoDescription
-                  }
-                  onChange={
-                    handleChange
-                  }
-                  maxLength={160}
-                  rows={4}
-                  placeholder="SEO description"
-                  className="w-full resize-none rounded-xl border border-slate-200 px-3 py-1.5 text-xs leading-5 outline-none transition focus:border-[#0796A8]"
-                />
-              </div>
-
-              {/* SEO KEYWORDS */}
-
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">
-                  SEO Keywords
+                <label htmlFor="cover-alt" className="mb-1 block text-[11px] font-semibold text-slate-600">
+                  Alt text
                 </label>
-
                 <input
+                  id="cover-alt"
                   type="text"
-                  name="seoKeywords"
-                  value={
-                    formData.seoKeywords
-                  }
-                  onChange={
-                    handleChange
-                  }
-                  placeholder="software development, web development"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs outline-none transition focus:border-[#0796A8]"
+                  maxLength={250}
+                  value={form.coverImageAlt}
+                  onChange={(event) => setField("coverImageAlt", event.target.value)}
+                  placeholder="Describe the cover image"
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label htmlFor="cover-url" className="mb-1 block text-[11px] font-semibold text-slate-600">
+                  Image URL
+                </label>
+                <input
+                  id="cover-url"
+                  type="url"
+                  value={form.coverImage}
+                  onChange={(event) => {
+                    const value = event.target.value.trim();
+                    setCoverPreviewFailed(false);
+                    setForm((previous) => ({
+                      ...previous,
+                      coverImage: value,
+                      coverImagePublicId: getMediaIdFromUrl(value),
+                    }));
+                  }}
+                  placeholder="https://..."
+                  className={`${inputClass} text-[11px] text-slate-500`}
                 />
               </div>
             </div>
@@ -2640,9 +1514,19 @@ const AdminPostEditor = () => {
         </aside>
       </div>
 
-      {/* =================================================
-          TIPTAP STYLES
-      ================================================= */}
+      <MediaLibraryModal
+        open={Boolean(libraryTarget)}
+        onClose={closeLibrary}
+        onSelect={handleLibrarySelect}
+        title={
+          libraryTarget === "cover"
+            ? "Choose cover image"
+            : libraryTarget === "og"
+              ? "Choose social sharing image"
+              : "Insert image into article"
+        }
+        selectLabel={libraryTarget === "content" ? "Insert into article" : "Use this image"}
+      />
 
       <style>{`
         .admin-tiptap-content .ProseMirror {
@@ -2652,82 +1536,39 @@ const AdminPostEditor = () => {
           line-height: 1.8;
           overflow-wrap: anywhere;
         }
-
-        .admin-tiptap-content .ProseMirror:focus {
-          outline: none;
-        }
-
-        .admin-tiptap-content .ProseMirror p {
-          margin: 0 0 1rem;
-        }
-
-        .admin-tiptap-content .ProseMirror h1,
+        .admin-tiptap-content .ProseMirror:focus { outline: none; }
+        .admin-tiptap-content .ProseMirror p { margin: 0 0 1rem; }
         .admin-tiptap-content .ProseMirror h2,
         .admin-tiptap-content .ProseMirror h3,
         .admin-tiptap-content .ProseMirror h4 {
-          color: #071923 !important;
-          line-height: 1.2 !important;
-          letter-spacing: -0.03em !important;
-          font-weight: 800 !important;
-          margin-top: 1.75rem !important;
-          margin-bottom: 0.75rem !important;
-        }
-
-        /*
-         * H1 styling kept only for old posts that
-         * may already contain an H1.
-         */
-
-        .admin-tiptap-content .ProseMirror h1 {
-          font-size: 2rem !important;
-        }
-
-        .admin-tiptap-content .ProseMirror h2 {
-          font-size: 1.65rem !important;
-        }
-
-        .admin-tiptap-content .ProseMirror h3 {
-          font-size: 1.35rem !important;
-        }
-
-        .admin-tiptap-content .ProseMirror h4 {
-          font-size: 1.12rem !important;
-        }
-
-        .admin-tiptap-content .ProseMirror strong,
-        .admin-tiptap-content .ProseMirror b {
           color: #071923;
-          font-weight: 800 !important;
+          line-height: 1.2;
+          letter-spacing: -0.03em;
+          font-weight: 800;
+          margin-top: 1.75rem;
+          margin-bottom: 0.75rem;
         }
-
-        .admin-tiptap-content .ProseMirror ul {
-          list-style-type: disc;
-          padding-left: 1.5rem;
-          margin: 0.75rem 0 1.25rem;
-        }
-
-        .admin-tiptap-content .ProseMirror ol {
-          list-style-type: decimal;
-          padding-left: 1.5rem;
-          margin: 0.75rem 0 1.25rem;
-        }
-
-        .admin-tiptap-content .ProseMirror li {
-          margin-bottom: 0.4rem;
-        }
-
-        .admin-tiptap-content .ProseMirror li::marker {
-          color: #0796a8;
-          font-weight: 700;
-        }
-
+        .admin-tiptap-content .ProseMirror h2 { font-size: 1.65rem; }
+        .admin-tiptap-content .ProseMirror h3 { font-size: 1.35rem; }
+        .admin-tiptap-content .ProseMirror h4 { font-size: 1.12rem; }
+        .admin-tiptap-content .ProseMirror strong,
+        .admin-tiptap-content .ProseMirror b { color: #071923; font-weight: 800; }
+        .admin-tiptap-content .ProseMirror ul { list-style-type: disc; padding-left: 1.5rem; margin: 0.75rem 0 1.25rem; }
+        .admin-tiptap-content .ProseMirror ol { list-style-type: decimal; padding-left: 1.5rem; margin: 0.75rem 0 1.25rem; }
+        .admin-tiptap-content .ProseMirror li { margin-bottom: 0.4rem; }
+        .admin-tiptap-content .ProseMirror li::marker { color: #0796a8; font-weight: 700; }
         .admin-tiptap-content .ProseMirror a {
           color: #07899a;
           text-decoration: underline;
           text-underline-offset: 3px;
           font-weight: 600;
         }
-
+        .admin-tiptap-content .ProseMirror a[target="_blank"]::after {
+          content: "↗";
+          font-size: 0.75em;
+          margin-left: 2px;
+          text-decoration: none;
+        }
         .admin-tiptap-content .ProseMirror blockquote {
           margin: 1.4rem 0;
           border-left: 3px solid #0796a8;
@@ -2736,11 +1577,7 @@ const AdminPostEditor = () => {
           padding: 0.9rem 1rem;
           color: #334155;
         }
-
-        .admin-tiptap-content .ProseMirror blockquote p:last-child {
-          margin-bottom: 0;
-        }
-
+        .admin-tiptap-content .ProseMirror blockquote p:last-child { margin-bottom: 0; }
         .admin-tiptap-content .ProseMirror img {
           display: block;
           width: auto;
@@ -2753,12 +1590,10 @@ const AdminPostEditor = () => {
           border: 1px solid #e2e8f0;
           background: #f8fafc;
         }
-
         .admin-tiptap-content .ProseMirror img.ProseMirror-selectednode {
-          outline: 3px solid rgba(7, 150, 168, 0.22);
+          outline: 3px solid rgba(7, 150, 168, 0.35);
           border-color: #0796a8;
         }
-
         .admin-tiptap-content .ProseMirror pre {
           overflow-x: auto;
           margin: 1.4rem 0;
@@ -2769,18 +1604,9 @@ const AdminPostEditor = () => {
           font-size: 0.8rem;
           line-height: 1.7;
         }
-
         .admin-tiptap-content .ProseMirror code {
-          font-family:
-            ui-monospace,
-            SFMono-Regular,
-            Menlo,
-            Monaco,
-            Consolas,
-            "Liberation Mono",
-            monospace;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
         }
-
         .admin-tiptap-content .ProseMirror p code,
         .admin-tiptap-content .ProseMirror li code {
           padding: 0.15rem 0.35rem;
@@ -2788,49 +1614,21 @@ const AdminPostEditor = () => {
           background: #e8f1f2;
           color: #075f70;
         }
-
-        .admin-tiptap-content .ProseMirror hr {
-          border: 0;
-          border-top: 1px solid #e2e8f0;
-          margin: 2rem 0;
-        }
-
-        .admin-tiptap-content
-          .ProseMirror
-          p.is-editor-empty:first-child::before {
+        .admin-tiptap-content .ProseMirror hr { border: 0; border-top: 1px solid #e2e8f0; margin: 2rem 0; }
+        .admin-tiptap-content .ProseMirror p.is-editor-empty:first-child::before {
           color: #94a3b8;
           content: attr(data-placeholder);
           float: left;
           height: 0;
           pointer-events: none;
         }
-
+        .admin-tiptap-content .ProseMirror-dropcursor { border-color: #0796a8; }
         @media (max-width: 640px) {
-          .admin-tiptap-content .ProseMirror {
-            min-height: 360px;
-            font-size: 14px;
-            line-height: 1.75;
-          }
-
-          .admin-tiptap-content .ProseMirror h1 {
-            font-size: 1.7rem !important;
-          }
-
-          .admin-tiptap-content .ProseMirror h2 {
-            font-size: 1.45rem !important;
-          }
-
-          .admin-tiptap-content .ProseMirror h3 {
-            font-size: 1.25rem !important;
-          }
-
-          .admin-tiptap-content .ProseMirror h4 {
-            font-size: 1.05rem !important;
-          }
-
-          .admin-tiptap-content .ProseMirror img {
-            max-height: 360px;
-          }
+          .admin-tiptap-content .ProseMirror { min-height: 360px; font-size: 14px; line-height: 1.75; }
+          .admin-tiptap-content .ProseMirror h2 { font-size: 1.45rem; }
+          .admin-tiptap-content .ProseMirror h3 { font-size: 1.25rem; }
+          .admin-tiptap-content .ProseMirror h4 { font-size: 1.05rem; }
+          .admin-tiptap-content .ProseMirror img { max-height: 360px; }
         }
       `}</style>
     </div>
@@ -2838,41 +1636,43 @@ const AdminPostEditor = () => {
 };
 
 // ======================================================
-// TOOLBAR BUTTON
+// ROUTE WRAPPER
+// ======================================================
+//
+// /admin/posts/new and /admin/posts/edit/:id render the
+// same component, so the editor is re-mounted whenever the
+// route switches to a different post (or a fresh "new"
+// post). The only exception is new -> edit/:id right after
+// that post was created, which keeps the current editor.
 // ======================================================
 
-const ToolbarButton = ({
-  children,
-  active = false,
-  disabled = false,
-  onClick,
-}) => {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      className={`inline-flex min-h-[34px] items-center justify-center rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${
-        active
-          ? "bg-[#071923] text-white"
-          : "text-slate-600 hover:bg-slate-200 hover:text-[#071923]"
-      } ${
-        disabled
-          ? "cursor-not-allowed opacity-40"
-          : ""
-      }`}
-    >
-      {children}
-    </button>
-  );
+const AdminPostEditor = () => {
+  const { id } = useParams();
+
+  const [session, setSession] = useState(() => ({
+    id,
+    key: id ? `post-${id}` : "new-0",
+    newCount: 0,
+    createdId: null,
+  }));
+
+  if (session.id !== id) {
+    const keepEditor = Boolean(id) && session.createdId === id;
+    const newCount = id ? session.newCount : session.newCount + 1;
+
+    setSession({
+      id,
+      key: keepEditor ? session.key : id ? `post-${id}` : `new-${newCount}`,
+      newCount,
+      createdId: null,
+    });
+  }
+
+  const handleCreated = useCallback((createdId) => {
+    setSession((previous) => ({ ...previous, createdId }));
+  }, []);
+
+  return <PostEditor key={session.key} id={id} onCreated={handleCreated} />;
 };
-
-// ======================================================
-// TOOLBAR DIVIDER
-// ======================================================
-
-const ToolbarDivider = () => (
-  <span className="mx-1 h-6 w-px bg-slate-300" />
-);
 
 export default AdminPostEditor;

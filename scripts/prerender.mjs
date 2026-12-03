@@ -10,6 +10,7 @@ import { growthAiPages } from "../src/data/growthAiPages.js";
 import { growthNichePages } from "../src/data/growthNichePages.js";
 import { growthIndustryPages } from "../src/data/growthIndustryPages.js";
 import { growthComparisonPages } from "../src/data/growthComparisonPages.js";
+import { normalizeMediaUrl } from "../src/utils/mediaUrl.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -21,7 +22,13 @@ const BASE_URL = "https://devzore.com";
 
 // Load blog posts data
 const blogPostsFile = path.resolve(rootDir, "src/data/blogPosts.json");
-const blogPosts = JSON.parse(fs.readFileSync(blogPostsFile, "utf-8"));
+// Public API host that serves blog images from MongoDB (/api/media/...).
+const API_BASE_URL = (process.env.VITE_API_URL || "https://devzore-backend.vercel.app").replace(/\/api\/?$/, "");
+
+const blogPosts = JSON.parse(fs.readFileSync(blogPostsFile, "utf-8")).map((post) => ({
+  ...post,
+  coverImage: normalizeMediaUrl(post.coverImage || "", API_BASE_URL),
+}));
 
 // Real projects data
 const projectsData = [
@@ -53,7 +60,7 @@ const projectsData = [
       { name: "Fee Desk, Baqaya Arrears & Dual-Slip Receipts", description: "Automated billing cycle with carry-forward of unpaid arrears, instant defaulters desk with WhatsApp payment reminders, and dual-part perforated receipts (Academy Audit Copy + Student Copy)." },
       { name: "Official PTF & KPTA Belt Promotion Certificate Engine", description: "Exact 1:1 physical replica of official PTF & KPTA certificates with dynamic belt themes (Yellow, Green, Blue, Red, Black), Korean martial arts watermarks (跆, 拳, 道), 32-point gold scalloped seal, and strict A4 portrait zero-margin print CSS." },
       { name: "Student Registry & Athlete Dossier Modal", description: "Full search and filter by belt rank (White to Black/Dan) with student photo avatars, emergency medical notes, complete billing ledger history, and competition medal distinctions." },
-      { name: "Executive Analytics & Financial Audit Dashboard", description: "Real-time KPI cards tracking active enrolled roster, collected revenue (PKR 43,500), pending baqaya (PKR 15,000), 6-month cash recovery charts, and belt rank distribution analytics." },
+      { name: "Executive Analytics & Financial Audit Dashboard", description: "Real-time KPI cards tracking active enrolled roster, collected revenue, pending baqaya arrears, 6-month cash recovery charts, and belt rank distribution analytics." },
     ],
     builtFeatures: [
       "Biometric facial and fingerprint terminal with real-time audit logging",
@@ -406,7 +413,7 @@ const projectsData = [
       { name: "Customer Underwriting & Contract Generator", description: "CNIC document capture, dual guarantor records, dynamic EMI amortization schedule generation, and automated down payment receipting." },
       { name: "Installment Payment & Overdue Collection Queue", description: "Paid, partial, pending, missed, and overdue status queues with overdue amount tracking and automated collection notifications." },
       { name: "Thermal Receipt & PDF Voucher Engine", description: "Instant 80mm thermal receipt printing, installment passbooks with QR codes, and digital customer payment ledgers." },
-      { name: "Executive Financial Dashboard & Reports", description: "Live business financials: Total Sales PKR 182,000, Total Product Cost PKR 140,000, Total Collected PKR 52,000, Expected Profit PKR 42,000, and individual investor yield statements." },
+      { name: "Executive Financial Dashboard & Reports", description: "Live business financials: total sales, product cost, amounts collected, expected profit, and individual investor yield statements." },
     ],
     builtFeatures: [
       "Multi-investor capital deposit and profit-sharing allocation engine",
@@ -2227,6 +2234,13 @@ function buildPageHtml(baseTemplate, route, meta, bodyHtml, schemaJson = null) {
     ? `\n    <script type="application/ld+json">${JSON.stringify(schemaJson)}</script>`
     : "";
 
+  const articleMeta = meta.ogType === "article" && meta.publishedTime
+    ? `
+    <meta property="article:published_time" content="${new Date(meta.publishedTime).toISOString()}" />
+    <meta property="article:modified_time" content="${new Date(meta.modifiedTime || meta.publishedTime).toISOString()}" />
+    <meta property="article:author" content="Muhammad Shoukat" />`
+    : "";
+
   // Build head tags to inject
   const headInject = `
     <title>${meta.title}</title>
@@ -2240,11 +2254,13 @@ function buildPageHtml(baseTemplate, route, meta, bodyHtml, schemaJson = null) {
     <meta property="og:description" content="${meta.description.replace(/"/g, "&quot;")}" />
     <meta property="og:url" content="${canonicalUrl}" />
     <meta property="og:image" content="${meta.ogImage || `${BASE_URL}/logo.png`}" />
+    <meta property="og:image:alt" content="${meta.title.replace(/"/g, "&quot;")}" />
+    <meta property="og:locale" content="en_US" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@devzore" />
     <meta name="twitter:title" content="${meta.title.replace(/"/g, "&quot;")}" />
     <meta name="twitter:description" content="${meta.description.replace(/"/g, "&quot;")}" />
-    <meta name="twitter:image" content="${meta.ogImage || `${BASE_URL}/logo.png`}" />${schemaScript}
+    <meta name="twitter:image" content="${meta.ogImage || `${BASE_URL}/logo.png`}" />
+    <meta name="twitter:image:alt" content="${meta.title.replace(/"/g, "&quot;")}" />${articleMeta}${schemaScript}
   `;
 
   // Inject into </head>
@@ -2284,7 +2300,7 @@ function buildPageHtml(baseTemplate, route, meta, bodyHtml, schemaJson = null) {
           <p style="margin:0 0 6px;"><strong>Engineering Base:</strong> Pakistan</p>
           <p style="margin:0 0 6px;"><strong>Delivery Footprint:</strong> Pakistan, Qatar & Worldwide</p>
           <p style="margin:0 0 6px;"><strong>WhatsApp:</strong> +92 334 8004300</p>
-          <p style="margin:0;"><strong>Email:</strong> hello@devzore.com</p>
+          <p style="margin:0;"><strong>Email:</strong> hellodevzore@gmail.com</p>
         </div>
         <div>
           <h4 style="color:#ffffff; font-size:14px; margin:0 0 12px; font-weight:bold;"><a href="/allservices" style="color:#1bbac8; text-decoration:none;">Core Services</a></h4>
@@ -2482,18 +2498,20 @@ async function run() {
           <p><strong>Tech Stack:</strong> ${project.technologies.join(" • ")}</p>
           <p><strong>Delivery Model:</strong> ${project.deliveryType || "Full-source handover"}</p>
         </div>
-        <h2>The Challenge</h2>
+        <h2 id="problem">The Problem</h2>
         <p>${project.problem}</p>
         ${project.challenges ? `<ul>${project.challenges.map((c) => `<li>${c}</li>`).join("\n")}</ul>` : ""}
-        <h2>What We Built (System Architecture & Modules)</h2>
         ${
-          project.modules
-            ? project.modules.map((m) => `<h3>${m.name}</h3><p>${m.description}</p>`).join("\n")
-            : `<ul>${project.builtFeatures.map((f) => `<li>${f}</li>`).join("\n")}</ul>`
+          project.builtFeatures?.length
+            ? `<h2 id="solution">The Solution</h2>
+        <ul>${project.builtFeatures.map((f) => `<li>${f}</li>`).join("\n")}</ul>`
+            : ""
         }
-        <h2>The Outcome</h2>
+        <h2 id="architecture">System Architecture &amp; Modules</h2>
+        ${project.modules ? project.modules.map((m) => `<h3>${m.name}</h3><p>${m.description}</p>`).join("\n") : ""}
+        <h2 id="outcomes">Outcomes</h2>
         <p>${project.outcomeNarrative || project.description}</p>
-        <h2>Technology Stack & Deliverables</h2>
+        <h2 id="tech-stack">Technology Stack &amp; Deliverables</h2>
         <p><strong>Technologies:</strong> ${project.technologies.join(" • ")}</p>
         <p>Delivery Model: ${project.deliveryType} | Client: ${project.client}</p>
         <div style="margin-top: 30px;">
@@ -2566,10 +2584,19 @@ async function run() {
 
     const pubDate = post.publishedAt || post.createdAt || "2026-11-15";
     const modDate = post.updatedAt || pubDate;
+    meta.publishedTime = pubDate;
+    meta.modifiedTime = modDate;
 
     const cleanContent = (post.content || `<p>${post.excerpt || ""}</p>`)
       .replace(/<h1[\s>]/gi, "<h2 ")
-      .replace(/<\/h1>/gi, "</h2>");
+      .replace(/<\/h1>/gi, "</h2>")
+      // Internal links should pass link equity: drop nofollow/target on them.
+      .replace(/<a\b([^>]*?)\bhref="((?:\/(?!\/)|https?:\/\/(?:www\.)?devzore\.com)[^"]*)"([^>]*)>/gi, (m, pre, href, post) => {
+        const strip = (s) => s.replace(/\s(?:rel|target)="[^"]*"/gi, "");
+        return `<a${strip(pre)} href="${href}"${strip(post)}>`;
+      })
+      // External links: noopener/noreferrer only (no nofollow on editorial citations).
+      .replace(/\brel="noopener noreferrer nofollow"/gi, 'rel="noopener noreferrer"');
 
     const relatedPosts = blogPosts.filter((p) => p.slug !== post.slug).slice(0, 3);
 

@@ -158,6 +158,7 @@ const AdminPosts = lazy(() => import("./pages/admin/AdminPosts"));
 const AdminPostEditor = lazy(() => import("./pages/admin/AdminPostEditor"));
 const AdminCategories = lazy(() => import("./pages/admin/AdminCategories"));
 const AdminComments = lazy(() => import("./pages/admin/AdminComments"));
+const AdminMedia = lazy(() => import("./pages/admin/AdminMedia"));
 const AdminSEO = lazy(() => import("./pages/admin/AdminSEO"));
 const AdminAnalytics = lazy(() => import("./pages/admin/AdminAnalytics"));
 
@@ -1108,17 +1109,58 @@ function SEOManager() {
 // ======================================================
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
 
   useEffect(() => {
+    // Links like /#process or /projects/x#outcomes: land on the section
+    // once the (lazy) page has rendered.
+    if (hash) {
+      let attempts = 0;
+      let timer = null;
+
+      const scrollToHash = () => {
+        const target = document.getElementById(
+          decodeURIComponent(hash.slice(1))
+        );
+
+        if (target) {
+          target.scrollIntoView({ block: "start" });
+        } else if (attempts < 20) {
+          attempts += 1;
+          timer = setTimeout(scrollToHash, 50);
+        }
+      };
+
+      scrollToHash();
+
+      return () => clearTimeout(timer);
+    }
+
+    // "instant" (not "auto"): the global smooth scroll-behavior would
+    // otherwise animate every new page up from the old scroll position.
     window.scrollTo({
       top: 0,
       left: 0,
-      behavior: "auto",
+      behavior: "instant",
     });
-  }, [pathname]);
+
+    return undefined;
+  }, [pathname, hash]);
 
   return null;
+}
+
+// Shown while a lazily loaded page chunk downloads. Keeps the page
+// height so the footer doesn't jump up between routes.
+function RouteLoading() {
+  return (
+    <div className="min-h-[70vh]" aria-busy="true" aria-live="polite">
+      <div className="fixed top-0 left-0 right-0 z-[100] h-0.5 overflow-hidden bg-transparent">
+        <div className="h-full w-1/3 bg-[#20C7C7] animate-[route-loading_1s_ease-in-out_infinite]" />
+      </div>
+      <span className="sr-only">Loading page…</span>
+    </div>
+  );
 }
 
 // ======================================================
@@ -1203,7 +1245,7 @@ function AppContent() {
           ================================================ */}
 
       <main className="flex-grow">
-        <Suspense fallback={null}>
+        <Suspense fallback={<RouteLoading />}>
           <Routes>
 
             {/* HOME */}
@@ -1718,6 +1760,11 @@ function AppContent() {
               <Route
                 path="comments"
                 element={<AdminComments />}
+              />
+
+              <Route
+                path="media"
+                element={<AdminMedia />}
               />
 
               <Route

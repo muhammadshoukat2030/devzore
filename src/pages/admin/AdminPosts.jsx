@@ -1,116 +1,29 @@
-import {
-  useCallback,
-  useEffect,
-  useState,
-} from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
-  Eye,
-  ToggleLeft,
-  ToggleRight,
-  Trash2,
-  Square,
+  ArrowDownUp,
+  CheckCircle2,
   CheckSquare,
+  Clock,
+  Eye,
+  EyeOff,
+  FileText,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
-  FileText,
-  Clock,
-  CheckCircle2,
+  Square,
+  Star,
+  Trash2,
+  X,
 } from "lucide-react";
+
 import postService from "../../services/postService";
 
-const API_URL = (
-  import.meta.env.VITE_API_URL ||
-  "http://localhost:5000/api"
-).replace(/\/+$/, "");
-
-const safeDecodeURIComponent = (value = "") => {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
-};
-
-const extractImageFileId = (value = "") => {
-  if (!value) return "";
-  const imageUrl = String(value).trim();
-  if (!imageUrl) return "";
-
-  const markers = ["/api/upload/image/", "/upload/image/"];
-  for (const marker of markers) {
-    const markerIndex = imageUrl.indexOf(marker);
-    if (markerIndex === -1) continue;
-    const start = markerIndex + marker.length;
-    const remainder = imageUrl.slice(start);
-    const fileId = remainder.split("?")[0].split("#")[0].split("/")[0].trim();
-    if (fileId) return safeDecodeURIComponent(fileId);
-  }
-  return "";
-};
-
-const getBlogImageUrl = (post) => {
-  if (!post) return "";
-  const publicId = typeof post.coverImagePublicId === "string" ? post.coverImagePublicId.trim() : "";
-  if (publicId) {
-    return `${API_URL}/upload/image/${encodeURIComponent(publicId)}`;
-  }
-  const coverImage = typeof post.coverImage === "string" ? post.coverImage.trim() : "";
-  if (!coverImage) return "";
-  const extractedFileId = extractImageFileId(coverImage);
-  if (extractedFileId) {
-    return `${API_URL}/upload/image/${encodeURIComponent(extractedFileId)}`;
-  }
-  if (
-    coverImage.startsWith("http://") ||
-    coverImage.startsWith("https://") ||
-    coverImage.startsWith("data:") ||
-    coverImage.startsWith("blob:")
-  ) {
-    return coverImage;
-  }
-  if (coverImage.startsWith("/api/")) {
-    const backendOrigin = API_URL.replace(/\/api\/?$/, "");
-    return `${backendOrigin}${coverImage}`;
-  }
-  if (coverImage.startsWith("/upload/")) {
-    return `${API_URL}${coverImage}`;
-  }
-  return coverImage;
-};
-
-const getWordCount = (content) => {
-  if (!content) return null;
-  return content.replace(/<[^>]*>/g, "").trim().split(/\s+/).filter(Boolean).length;
-};
-
-const PostThumbnail = ({ post }) => {
-  const imageUrl = getBlogImageUrl(post);
-  const [imageFailed, setImageFailed] = useState(false);
-
-  useEffect(() => {
-    setImageFailed(false);
-  }, [imageUrl]);
-
-  return (
-    <div className="w-9 h-8 rounded-lg overflow-hidden shrink-0 bg-slate-100 border border-slate-200 flex items-center justify-center">
-      {imageUrl && !imageFailed ? (
-        <img
-          src={imageUrl}
-          alt={post?.coverImageAlt || post?.title || "Post cover"}
-          className="w-full h-full object-cover"
-          loading="lazy"
-          decoding="async"
-          onError={() => setImageFailed(true)}
-        />
-      ) : (
-        <FileText className="w-4 h-4 text-slate-400" />
-      )}
-    </div>
-  );
-};
+// ======================================================
+// HELPERS
+// ======================================================
 
 const STATUS_FILTERS = [
   { label: "All", value: "all" },
@@ -119,520 +32,664 @@ const STATUS_FILTERS = [
   { label: "Scheduled", value: "scheduled" },
 ];
 
+const SORT_OPTIONS = [
+  { value: "updated-desc", label: "Last updated" },
+  { value: "created-desc", label: "Newest first" },
+  { value: "created-asc", label: "Oldest first" },
+  { value: "views-desc", label: "Most views" },
+  { value: "title-asc", label: "Title A–Z" },
+  { value: "title-desc", label: "Title Z–A" },
+];
+
+const PAGE_SIZE = 25;
+
+const getPostId = (post) => post?._id || post?.id || null;
+
+const getStatus = (post) => {
+  if (["published", "draft", "scheduled"].includes(post?.status)) return post.status;
+  return post?.published ? "published" : "draft";
+};
+
+const getCategoryId = (post) =>
+  post?.category?._id || post?.category?.id || (typeof post?.category === "string" ? post.category : "");
+
+const getCategoryName = (post) => post?.category?.name || "Uncategorized";
+
+const toTime = (value) => {
+  const time = new Date(value || 0).getTime();
+  return Number.isNaN(time) ? 0 : time;
+};
+
+const getWordCount = (content) => {
+  if (!content) return null;
+  return String(content).replace(/<[^>]*>/g, " ").trim().split(/\s+/).filter(Boolean).length;
+};
+
+const formatDate = (date) => {
+  if (!date) return "—";
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
+const STATUS_CLASS = {
+  published: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  scheduled: "bg-cyan-50 text-cyan-700 border-cyan-200",
+  draft: "bg-amber-50 text-amber-700 border-amber-200",
+};
+
+const PostThumbnail = ({ post }) => {
+  const imageUrl = typeof post?.coverImage === "string" ? post.coverImage.trim() : "";
+  const [failedUrl, setFailedUrl] = useState("");
+
+  return (
+    <div className="flex h-9 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
+      {imageUrl && failedUrl !== imageUrl ? (
+        <img
+          src={imageUrl}
+          alt={post?.coverImageAlt || ""}
+          className="h-full w-full object-cover"
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailedUrl(imageUrl)}
+        />
+      ) : (
+        <FileText className="h-4 w-4 text-slate-400" />
+      )}
+    </div>
+  );
+};
+
+// ======================================================
+// COMPONENT
+// ======================================================
+
 const AdminPosts = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const urlQuery = searchParams.get("q") || "";
 
   const [posts, setPosts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
-  const [deletingId, setDeletingId] = useState(null);
-  const [togglingId, setTogglingId] = useState(null);
+
+  const [searchInput, setSearchInput] = useState(urlQuery);
+  const [search, setSearch] = useState(urlQuery.trim().toLowerCase());
+  const [appliedUrlQuery, setAppliedUrlQuery] = useState(urlQuery);
+
+  // Top bar search (/admin/posts?q=...) while already on this page.
+  if (appliedUrlQuery !== urlQuery) {
+    setAppliedUrlQuery(urlQuery);
+    setSearchInput(urlQuery);
+  }
   const [statusFilter, setStatusFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [sort, setSort] = useState("updated-desc");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
   const [selectedIds, setSelectedIds] = useState([]);
+  const [busyId, setBusyId] = useState(null);
   const [bulkDeleting, setBulkDeleting] = useState(false);
-  const [searchInput, setSearchInput] = useState("");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const [pagination, setPagination] = useState({
-    total: 0,
-    page: 1,
-    pages: 1,
-    limit: 20,
-  });
 
-  const extractPosts = (response) => {
-    if (Array.isArray(response)) return response;
-    if (Array.isArray(response?.data)) return response.data;
-    if (Array.isArray(response?.posts)) return response.posts;
-    if (Array.isArray(response?.data?.posts)) return response.data.posts;
-    return [];
-  };
+  // --------------------------------------------------
+  // LOAD (all posts once, filter client-side)
+  // --------------------------------------------------
 
-  const getPostId = (post) => post?._id || post?.id || null;
+  useEffect(() => {
+    let cancelled = false;
 
-  const loadPosts = useCallback(
-    async (showRefresh = false) => {
-      try {
-        if (showRefresh) setRefreshing(true);
-        else setLoading(true);
-
-        const response = await postService.getAdminPosts(page, 20, "", search);
-        const list = extractPosts(response);
+    postService
+      .getAllAdminPosts()
+      .then((list) => {
+        if (cancelled) return;
         setPosts(list);
         setSelectedIds([]);
+      })
+      .catch((error) => {
+        if (!cancelled) toast.error(error?.response?.data?.message || error?.message || "Failed to load posts.");
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoaded(true);
+          setRefreshing(false);
+        }
+      });
 
-        setPagination({
-          total: response?.pagination?.total || list.length,
-          page: response?.pagination?.page || page,
-          pages: Math.max(response?.pagination?.pages || 1, 1),
-          limit: response?.pagination?.limit || 20,
-        });
-      } catch (error) {
-        console.error("Load admin posts error:", error);
-        toast.error(error?.response?.data?.message || "Failed to load posts.");
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
-      }
-    },
-    [page, search]
-  );
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
 
-  useEffect(() => {
-    loadPosts();
-  }, [loadPosts]);
+  const reload = useCallback(() => {
+    setRefreshing(true);
+    setReloadKey((value) => value + 1);
+  }, []);
 
+  // Debounced search
   useEffect(() => {
     const timer = setTimeout(() => {
-      setPage(1);
-      setSearch(searchInput.trim());
-    }, 300);
+      setSearch(searchInput.trim().toLowerCase());
+      setVisibleCount(PAGE_SIZE);
+    }, 200);
+
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const filteredPosts = posts.filter((post) => {
-    if (statusFilter === "all") return true;
-    if (statusFilter === "published") {
-      return post?.status === "published" || post?.published === true;
-    }
-    if (statusFilter === "draft") {
-      return (
-        post?.status === "draft" ||
-        (!post?.published && post?.status !== "scheduled" && !post?.scheduledAt)
-      );
-    }
-    if (statusFilter === "scheduled") {
-      return post?.status === "scheduled" || Boolean(post?.scheduledAt);
-    }
-    return true;
-  });
+  const deferredSearch = useDeferredValue(search);
 
-  const handleDelete = async (id) => {
+  // --------------------------------------------------
+  // DERIVED
+  // --------------------------------------------------
+
+  const categories = useMemo(() => {
+    const map = new Map();
+    posts.forEach((post) => {
+      const id = getCategoryId(post);
+      if (id && !map.has(id)) map.set(id, getCategoryName(post));
+    });
+    return Array.from(map, ([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+  }, [posts]);
+
+  const counts = useMemo(() => {
+    const result = { all: posts.length, published: 0, draft: 0, scheduled: 0 };
+    posts.forEach((post) => {
+      result[getStatus(post)] += 1;
+    });
+    return result;
+  }, [posts]);
+
+  const searchIndex = useMemo(
+    () =>
+      new Map(
+        posts.map((post) => [
+          post,
+          [
+            post?.title,
+            post?.slug,
+            post?.excerpt,
+            getCategoryName(post),
+            Array.isArray(post?.tags) ? post.tags.join(" ") : post?.tags,
+            post?.seoKeywords,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase(),
+        ])
+      ),
+    [posts]
+  );
+
+  const filteredPosts = useMemo(() => {
+    const terms = deferredSearch.split(/\s+/).filter(Boolean);
+
+    const list = posts.filter((post) => {
+      if (statusFilter !== "all" && getStatus(post) !== statusFilter) return false;
+      if (categoryFilter !== "all" && getCategoryId(post) !== categoryFilter) return false;
+      if (terms.length === 0) return true;
+      const haystack = searchIndex.get(post) || "";
+      return terms.every((term) => haystack.includes(term));
+    });
+
+    const sorted = [...list];
+
+    sorted.sort((a, b) => {
+      switch (sort) {
+        case "created-desc":
+          return toTime(b.createdAt) - toTime(a.createdAt);
+        case "created-asc":
+          return toTime(a.createdAt) - toTime(b.createdAt);
+        case "views-desc":
+          return (Number(b.views) || 0) - (Number(a.views) || 0);
+        case "title-asc":
+          return String(a.title || "").localeCompare(String(b.title || ""));
+        case "title-desc":
+          return String(b.title || "").localeCompare(String(a.title || ""));
+        default:
+          return toTime(b.updatedAt || b.createdAt) - toTime(a.updatedAt || a.createdAt);
+      }
+    });
+
+    return sorted;
+  }, [posts, statusFilter, categoryFilter, deferredSearch, searchIndex, sort]);
+
+  const visiblePosts = filteredPosts.slice(0, visibleCount);
+  const visibleIds = visiblePosts.map(getPostId).filter(Boolean);
+  const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
+  const hasFilters = Boolean(search) || statusFilter !== "all" || categoryFilter !== "all";
+
+  // --------------------------------------------------
+  // ACTIONS
+  // --------------------------------------------------
+
+  const handleDelete = async (post) => {
+    const id = getPostId(post);
     if (!id) return;
-    const post = posts.find((item) => getPostId(item) === id);
-    const title = post?.title || "this post";
-    const confirmed = window.confirm(`Delete "${title}"? This cannot be undone.`);
-    if (!confirmed) return;
+
+    if (!window.confirm(`Delete "${post?.title || "this post"}"? This cannot be undone.`)) return;
 
     try {
-      setDeletingId(id);
+      setBusyId(id);
       await postService.deletePost(id);
+      setPosts((previous) => previous.filter((item) => getPostId(item) !== id));
+      setSelectedIds((previous) => previous.filter((item) => item !== id));
       toast.success("Post deleted.");
-      if (posts.length === 1 && page > 1) {
-        setPage((c) => Math.max(c - 1, 1));
-      } else {
-        await loadPosts(true);
-      }
     } catch (error) {
-      toast.error(error?.response?.data?.message || "Failed to delete post.");
+      toast.error(error?.response?.data?.message || error?.message || "Failed to delete post.");
     } finally {
-      setDeletingId(null);
+      setBusyId(null);
     }
-  };
-
-  const handleEdit = (id) => {
-    if (!id) return;
-    navigate(`/admin/posts/edit/${id}`);
   };
 
   const handleStatusToggle = async (post) => {
     const id = getPostId(post);
     if (!id) return;
-    const currentStatus = post?.status || (post?.published ? "published" : "draft");
-    const newStatus = currentStatus === "published" ? "draft" : "published";
+
+    const next = getStatus(post) === "published" ? "draft" : "published";
 
     try {
-      setTogglingId(id);
-      await postService.updatePost(id, { status: newStatus });
-      toast.success(newStatus === "published" ? "Post published." : "Post unpublished.");
-      await loadPosts(true);
+      setBusyId(id);
+      const response = await postService.updatePostStatus(id, next);
+      const updated = response?.data?.post || response?.data || response?.post;
+
+      setPosts((previous) =>
+        previous.map((item) =>
+          getPostId(item) === id
+            ? { ...item, ...(updated && typeof updated === "object" ? updated : {}), status: next }
+            : item
+        )
+      );
+
+      toast.success(next === "published" ? "Post published." : "Post moved to drafts.");
     } catch (error) {
-      toast.error(error?.response?.data?.message || "Failed to update status.");
+      toast.error(error?.response?.data?.message || error?.message || "Failed to update status.");
     } finally {
-      setTogglingId(null);
+      setBusyId(null);
     }
   };
 
-  const allFilteredIds = filteredPosts.map(getPostId).filter(Boolean);
-  const allSelected =
-    allFilteredIds.length > 0 && allFilteredIds.every((id) => selectedIds.includes(id));
+  const handleToggleFeatured = async (post) => {
+    const id = getPostId(post);
+    if (!id) return;
+
+    try {
+      setBusyId(id);
+      await postService.toggleFeatured(id);
+      setPosts((previous) =>
+        previous.map((item) => (getPostId(item) === id ? { ...item, featured: !item.featured } : item))
+      );
+    } catch (error) {
+      toast.error(error?.response?.data?.message || error?.message || "Failed to update featured flag.");
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const toggleSelectAll = () => {
-    if (allSelected) setSelectedIds([]);
-    else setSelectedIds(allFilteredIds);
+    if (allSelected) {
+      setSelectedIds((previous) => previous.filter((id) => !visibleIds.includes(id)));
+    } else {
+      setSelectedIds((previous) => Array.from(new Set([...previous, ...visibleIds])));
+    }
   };
 
   const toggleSelectOne = (id) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
-    );
+    setSelectedIds((previous) => (previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id]));
   };
 
   const handleBulkDelete = async () => {
     if (selectedIds.length === 0) return;
-    const confirmed = window.confirm(
-      `Delete ${selectedIds.length} selected post${selectedIds.length > 1 ? "s" : ""}?`
-    );
-    if (!confirmed) return;
+
+    if (!window.confirm(`Delete ${selectedIds.length} selected post(s)? This cannot be undone.`)) return;
 
     setBulkDeleting(true);
-    let successCount = 0;
+
+    const deleted = [];
+
     for (const id of selectedIds) {
       try {
         await postService.deletePost(id);
-        successCount++;
-      } catch (err) {
-        console.error(err);
+        deleted.push(id);
+      } catch (error) {
+        console.error("Bulk delete error:", error);
       }
     }
+
     setBulkDeleting(false);
-    toast.success(`${successCount} post(s) deleted.`);
-    setSelectedIds([]);
-    await loadPosts(true);
+    setPosts((previous) => previous.filter((post) => !deleted.includes(getPostId(post))));
+    setSelectedIds((previous) => previous.filter((id) => !deleted.includes(id)));
+
+    if (deleted.length === selectedIds.length) {
+      toast.success(`${deleted.length} post(s) deleted.`);
+    } else {
+      toast.error(`${deleted.length} of ${selectedIds.length} post(s) deleted.`);
+    }
   };
 
-  const getStatusClass = (status, scheduledAt) => {
-    if (status === "published") {
-      return "bg-emerald-50 text-emerald-700 border-emerald-200";
-    }
-    if (status === "scheduled" || scheduledAt) {
-      return "bg-cyan-50 text-cyan-700 border-cyan-200";
-    }
-    return "bg-amber-50 text-amber-700 border-amber-200";
+  const clearFilters = () => {
+    setSearchInput("");
+    setSearch("");
+    setStatusFilter("all");
+    setCategoryFilter("all");
+    setVisibleCount(PAGE_SIZE);
   };
 
-  const formatDate = (date) => {
-    if (!date) return "—";
-    const d = new Date(date);
-    if (Number.isNaN(d.getTime())) return "—";
-    return d.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
+  // --------------------------------------------------
+  // RENDER
+  // --------------------------------------------------
 
   return (
     <div className="space-y-3">
-      {/* Top Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
-          <h1 className="text-sm sm:text-base font-bold text-slate-900 uppercase tracking-wider">
-            Blog Posts
-          </h1>
-          <span className="text-[11px] font-semibold text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded-full">
-            {pagination.total} Total
+          <h1 className="text-sm font-bold uppercase tracking-wider text-slate-900 sm:text-base">Blog Posts</h1>
+          <span className="rounded-full bg-slate-200/70 px-2 py-0.5 text-[11px] font-semibold text-slate-500">
+            {counts.all} total
           </span>
         </div>
 
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => loadPosts(true)}
-            disabled={loading || refreshing}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-medium hover:bg-slate-50 transition disabled:opacity-50"
+            onClick={reload}
+            disabled={!loaded || refreshing}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            Refresh
           </button>
-
           <Link
             to="/admin/posts/new"
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#071923] text-white text-xs font-semibold hover:bg-[#0b2633] transition"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#071923] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0b2633]"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Create Post</span>
+            <Plus className="h-3.5 w-3.5" /> New post
           </Link>
         </div>
       </div>
 
-      {/* Unified Toolbar: Tabs Left + Search Right */}
-      <div className="bg-white border border-slate-200 rounded-xl p-2 flex flex-col sm:flex-row items-center justify-between gap-2 shadow-2xs">
-        {/* Status Filter Tabs */}
-        <div className="flex items-center gap-1 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
+      {/* FILTER BAR */}
+      <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-2 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-center gap-1 overflow-x-auto">
           {STATUS_FILTERS.map((filter) => {
-            const isActive = statusFilter === filter.value;
+            const active = statusFilter === filter.value;
             return (
               <button
                 key={filter.value}
                 type="button"
                 onClick={() => {
                   setStatusFilter(filter.value);
-                  setSelectedIds([]);
+                  setVisibleCount(PAGE_SIZE);
                 }}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
-                  isActive
-                    ? "bg-[#071923] text-white shadow-2xs"
-                    : "text-slate-600 hover:bg-slate-100"
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                  active ? "bg-[#071923] text-white" : "text-slate-600 hover:bg-slate-100"
                 }`}
               >
                 {filter.label}
+                <span className={`rounded-full px-1.5 text-[10px] ${active ? "bg-white/20" : "bg-slate-100"}`}>
+                  {counts[filter.value]}
+                </span>
               </button>
             );
           })}
         </div>
 
-        {/* Compact Search Input */}
-        <div className="relative w-full sm:w-64">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="search"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search posts..."
-            className="w-full pl-8 pr-7 py-1 text-xs border border-slate-200 rounded-lg bg-slate-50/50 text-slate-900 placeholder:text-slate-400 outline-none focus:bg-white focus:border-[#0796A8] transition"
-          />
-          {searchInput && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchInput("");
-                setSearch("");
-              }}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs"
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="relative sm:w-64">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder="Search title, slug, tags, keywords..."
+              className="w-full rounded-lg border border-slate-200 py-1.5 pl-8 pr-3 text-xs outline-none focus:border-[#0796A8] focus:ring-2 focus:ring-[#0796A8]/15"
+            />
+          </div>
+
+          <select
+            value={categoryFilter}
+            onChange={(event) => {
+              setCategoryFilter(event.target.value);
+              setVisibleCount(PAGE_SIZE);
+            }}
+            aria-label="Filter by category"
+            className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs outline-none focus:border-[#0796A8]"
+          >
+            <option value="all">All categories</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+
+          <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2 text-xs">
+            <ArrowDownUp className="h-3.5 w-3.5 text-slate-400" />
+            <select
+              value={sort}
+              onChange={(event) => setSort(event.target.value)}
+              aria-label="Sort posts"
+              className="bg-transparent py-1.5 outline-none"
             >
-              ✕
-            </button>
-          )}
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </div>
 
-      {/* Bulk Action Bar */}
-      {selectedIds.length > 0 && (
-        <div className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-red-50 border border-red-200 text-xs">
-          <span className="font-semibold text-red-700">
-            {selectedIds.length} post{selectedIds.length > 1 ? "s" : ""} selected
+      {hasFilters && (
+        <div className="flex items-center gap-2 text-[11px] text-slate-500">
+          <span>
+            {filteredPosts.length} of {counts.all} posts match
           </span>
+          <button type="button" onClick={clearFilters} className="inline-flex items-center gap-0.5 font-semibold text-[#07899a]">
+            <X className="h-3 w-3" /> Clear filters
+          </button>
+        </div>
+      )}
+
+      {selectedIds.length > 0 && (
+        <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs">
+          <span className="font-semibold text-red-700">{selectedIds.length} selected</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleBulkDelete}
               disabled={bulkDeleting}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-red-600 text-white font-semibold hover:bg-red-700 transition disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded bg-red-600 px-2.5 py-1 font-semibold text-white hover:bg-red-700 disabled:opacity-50"
             >
-              <Trash2 className="w-3.5 h-3.5" />
-              {bulkDeleting ? "Deleting..." : "Delete Selected"}
+              <Trash2 className="h-3.5 w-3.5" />
+              {bulkDeleting ? "Deleting..." : "Delete selected"}
             </button>
-            <button
-              type="button"
-              onClick={() => setSelectedIds([])}
-              className="text-slate-500 hover:text-slate-700 font-medium px-2 py-1"
-            >
+            <button type="button" onClick={() => setSelectedIds([])} className="px-2 py-1 font-medium text-slate-500">
               Cancel
             </button>
           </div>
         </div>
       )}
 
-      {/* Table Container */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
+      {/* TABLE */}
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+          <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wider font-semibold text-slate-500">
-                <th className="pl-3 pr-1 py-2 w-8">
-                  <button
-                    type="button"
-                    onClick={toggleSelectAll}
-                    className="text-slate-400 hover:text-slate-700 flex items-center"
-                    aria-label="Select all"
-                  >
-                    {allSelected ? (
-                      <CheckSquare className="w-3.5 h-3.5 text-[#0796A8]" />
-                    ) : (
-                      <Square className="w-3.5 h-3.5" />
-                    )}
+              <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                <th className="w-8 py-2 pl-3 pr-1">
+                  <button type="button" onClick={toggleSelectAll} aria-label="Select all" className="flex items-center text-slate-400">
+                    {allSelected ? <CheckSquare className="h-3.5 w-3.5 text-[#0796A8]" /> : <Square className="h-3.5 w-3.5" />}
                   </button>
                 </th>
                 <th className="px-3 py-2">Post</th>
                 <th className="px-3 py-2">Category</th>
                 <th className="px-2 py-2 text-center">Status</th>
-                <th className="px-2 py-2 text-center">Words</th>
+                <th className="px-2 py-2 text-center">Read</th>
                 <th className="px-2 py-2 text-center">Views</th>
-                <th className="px-3 py-2 text-center">Schedule / Publish</th>
+                <th className="px-3 py-2 text-center">Date</th>
                 <th className="px-3 py-2 text-right">Actions</th>
               </tr>
             </thead>
-
             <tbody className="divide-y divide-slate-100">
-              {loading && (
+              {!loaded && (
                 <tr>
-                  <td colSpan={8} className="text-center py-12 text-slate-400 text-xs">
-                    <div className="inline-block w-5 h-5 border-2 border-slate-200 border-t-[#0796A8] rounded-full animate-spin mb-2" />
+                  <td colSpan={8} className="py-12 text-center text-xs text-slate-400">
+                    <div className="mb-2 inline-block h-5 w-5 animate-spin rounded-full border-2 border-slate-200 border-t-[#0796A8]" />
                     <p>Loading posts...</p>
                   </td>
                 </tr>
               )}
 
-              {!loading && filteredPosts.length === 0 && (
+              {loaded && filteredPosts.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="text-center py-10 text-slate-400 text-xs">
-                    No posts found.
+                  <td colSpan={8} className="py-10 text-center text-xs text-slate-400">
+                    {hasFilters ? "No posts match these filters." : "No posts yet."}
                   </td>
                 </tr>
               )}
 
-              {!loading &&
-                filteredPosts.map((post) => {
+              {loaded &&
+                visiblePosts.map((post) => {
                   const id = getPostId(post);
-                  const categoryName =
-                    post?.category?.name ||
-                    (typeof post?.category === "string" ? post.category : "Web Dev");
-                  const status = post?.status || (post?.published ? "published" : "draft");
+                  const status = getStatus(post);
                   const isSelected = id && selectedIds.includes(id);
-                  const wordCount = getWordCount(post?.content);
-                  const isScheduled = status === "scheduled" || Boolean(post?.scheduledAt);
+                  const busy = busyId === id;
+                  const readTime =
+                    Number(post?.readTime) ||
+                    (getWordCount(post?.content) ? Math.max(1, Math.ceil(getWordCount(post.content) / 200)) : null);
 
                   return (
-                    <tr
-                      key={id || post?.slug || post?.title}
-                      className="hover:bg-slate-50/70 transition"
-                    >
-                      {/* Checkbox */}
-                      <td className="pl-3 pr-1 py-2">
+                    <tr key={id || post?.slug} className="transition hover:bg-slate-50/70">
+                      <td className="py-2 pl-3 pr-1">
                         <button
                           type="button"
                           onClick={() => id && toggleSelectOne(id)}
                           disabled={!id}
-                          className="text-slate-400 hover:text-slate-700 transition disabled:opacity-30 flex items-center"
                           aria-label="Select row"
+                          className="flex items-center text-slate-400 disabled:opacity-30"
                         >
-                          {isSelected ? (
-                            <CheckSquare className="w-3.5 h-3.5 text-[#0796A8]" />
-                          ) : (
-                            <Square className="w-3.5 h-3.5" />
-                          )}
+                          {isSelected ? <CheckSquare className="h-3.5 w-3.5 text-[#0796A8]" /> : <Square className="h-3.5 w-3.5" />}
                         </button>
                       </td>
 
-                      {/* Post Title & Slug */}
                       <td className="px-3 py-2">
-                        <div className="flex items-center gap-2.5 max-w-sm">
+                        <div className="flex max-w-md items-center gap-2.5">
                           <PostThumbnail post={post} />
                           <div className="min-w-0 flex-1">
-                            <p className="font-semibold text-slate-900 truncate text-xs leading-snug">
+                            <button
+                              type="button"
+                              onClick={() => id && navigate(`/admin/posts/edit/${id}`)}
+                              className="block max-w-full truncate text-left text-xs font-semibold leading-snug text-slate-900 hover:text-[#07899a]"
+                            >
                               {post?.title || "Untitled"}
-                            </p>
-                            <p className="text-[10px] text-slate-400 font-mono truncate">
-                              /{post?.slug || "no-slug"}
-                            </p>
-                            {post?.featured && (
-                              <span className="inline-block text-[9px] font-bold text-cyan-700 bg-cyan-50 px-1.5 rounded border border-cyan-100">
-                                Featured
-                              </span>
-                            )}
+                            </button>
+                            <p className="truncate font-mono text-[10px] text-slate-400">/blog/{post?.slug || "no-slug"}</p>
+                            <div className="mt-0.5 flex flex-wrap gap-1">
+                              {post?.featured && (
+                                <span className="rounded border border-cyan-100 bg-cyan-50 px-1.5 text-[9px] font-bold text-cyan-700">
+                                  Featured
+                                </span>
+                              )}
+                              {post?.noindex && (
+                                <span className="inline-flex items-center gap-0.5 rounded border border-amber-200 bg-amber-50 px-1.5 text-[9px] font-bold text-amber-700">
+                                  <EyeOff className="h-2.5 w-2.5" /> noindex
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </td>
 
-                      {/* Category */}
-                      <td className="px-3 py-2 text-slate-600 text-[11px] truncate max-w-[120px]">
-                        {categoryName}
-                      </td>
+                      <td className="max-w-[140px] truncate px-3 py-2 text-[11px] text-slate-600">{getCategoryName(post)}</td>
 
-                      {/* Status */}
-                      <td className="px-2 py-2 text-center whitespace-nowrap">
-                        <span
-                          className={`inline-flex px-2 py-0.5 rounded text-[10px] font-semibold border capitalize ${getStatusClass(
-                            status,
-                            post?.scheduledAt
-                          )}`}
-                        >
+                      <td className="whitespace-nowrap px-2 py-2 text-center">
+                        <span className={`inline-flex rounded border px-2 py-0.5 text-[10px] font-semibold capitalize ${STATUS_CLASS[status]}`}>
                           {status}
                         </span>
                       </td>
 
-                      {/* Words */}
-                      <td className="px-2 py-2 text-center font-mono text-[11px] text-slate-500 whitespace-nowrap">
-                        {wordCount ? wordCount.toLocaleString() : "—"}
+                      <td className="whitespace-nowrap px-2 py-2 text-center font-mono text-[11px] text-slate-500">
+                        {readTime ? `${readTime}m` : "—"}
                       </td>
 
-                      {/* Views */}
-                      <td className="px-2 py-2 text-center font-mono text-[11px] text-slate-600 whitespace-nowrap">
-                        {typeof post?.views === "number" ? post.views.toLocaleString() : "0"}
+                      <td className="whitespace-nowrap px-2 py-2 text-center font-mono text-[11px] text-slate-600">
+                        {(Number(post?.views) || 0).toLocaleString()}
                       </td>
 
-                      {/* Date / Schedule & Sitemap */}
-                      <td className="px-3 py-2 text-center whitespace-nowrap">
-                        {isScheduled && post?.scheduledAt ? (
-                          <div className="space-y-0.5">
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-cyan-700 bg-cyan-50 border border-cyan-200 px-1.5 py-0.5 rounded">
-                              <Clock className="w-2.5 h-2.5" />
-                              Sched: {formatDate(post?.scheduledAt)}
-                            </span>
-                            <p className="text-[9px] text-slate-400 font-mono">Syncs sitemap on trigger</p>
-                          </div>
-                        ) : status === "published" ? (
-                          <div className="space-y-0.5">
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
-                              <CheckCircle2 className="w-2.5 h-2.5" />
-                              Pub: {formatDate(post?.publishedAt || post?.createdAt)}
-                            </span>
-                            <p className="text-[9px] text-emerald-600 font-mono">Sitemap: Synced</p>
-                          </div>
-                        ) : (
-                          <span className="text-[10px] text-slate-400">
-                            Draft: {formatDate(post?.createdAt)}
+                      <td className="whitespace-nowrap px-3 py-2 text-center">
+                        {status === "scheduled" && post?.scheduledAt ? (
+                          <span className="inline-flex items-center gap-1 rounded border border-cyan-200 bg-cyan-50 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-700">
+                            <Clock className="h-2.5 w-2.5" /> {formatDate(post.scheduledAt)}
                           </span>
+                        ) : status === "published" ? (
+                          <span className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                            <CheckCircle2 className="h-2.5 w-2.5" /> {formatDate(post?.publishedAt || post?.createdAt)}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] text-slate-400">Edited {formatDate(post?.updatedAt || post?.createdAt)}</span>
                         )}
                       </td>
 
-                      {/* Actions: Clean single horizontal flex row */}
-                      <td className="px-3 py-2 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1 justify-end">
-                          {/* Live Preview */}
+                      <td className="whitespace-nowrap px-3 py-2 text-right">
+                        <div className="inline-flex items-center justify-end gap-1">
+                          <a
+                            href={`/blog/${post?.slug || ""}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="View post"
+                            className={`rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-[#0796A8] ${
+                              status !== "published" || !post?.slug ? "pointer-events-none opacity-30" : ""
+                            }`}
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                          </a>
                           <button
                             type="button"
-                            onClick={() => window.open("/blog/" + (post?.slug || ""), "_blank")}
-                            disabled={!post?.slug}
-                            title="Preview Post"
-                            className="p-1 rounded text-slate-400 hover:text-[#0796A8] hover:bg-slate-100 transition disabled:opacity-30"
+                            onClick={() => handleToggleFeatured(post)}
+                            disabled={!id || busy}
+                            title={post?.featured ? "Unfeature" : "Feature"}
+                            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-amber-500 disabled:opacity-30"
                           >
-                            <Eye className="w-3.5 h-3.5" />
+                            <Star className={`h-3.5 w-3.5 ${post?.featured ? "fill-amber-400 text-amber-500" : ""}`} />
                           </button>
-
-                          {/* Quick Publish / Unpublish Toggle */}
                           {status !== "scheduled" && (
                             <button
                               type="button"
                               onClick={() => handleStatusToggle(post)}
-                              disabled={!id || togglingId === id || deletingId === id}
-                              title={status === "published" ? "Unpublish Post" : "Publish Post"}
-                              className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border transition disabled:opacity-50 ${
+                              disabled={!id || busy}
+                              className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold disabled:opacity-50 ${
                                 status === "published"
-                                  ? "bg-amber-50 hover:bg-amber-100 text-amber-700 border-amber-200"
-                                  : "bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200"
+                                  ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
+                                  : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                               }`}
                             >
-                              {togglingId === id
-                                ? "..."
-                                : status === "published"
-                                ? "Unpublish"
-                                : "Publish"}
+                              {busy ? "..." : status === "published" ? "Unpublish" : "Publish"}
                             </button>
                           )}
-
-                          {/* Edit */}
                           <button
                             type="button"
-                            onClick={() => handleEdit(id)}
-                            disabled={!id || deletingId === id}
-                            className="px-2 py-0.5 rounded text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition disabled:opacity-50"
+                            onClick={() => id && navigate(`/admin/posts/edit/${id}`)}
+                            disabled={!id}
+                            title="Edit"
+                            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-30"
                           >
-                            Edit
+                            <Pencil className="h-3.5 w-3.5" />
                           </button>
-
-                          {/* Delete */}
                           <button
                             type="button"
-                            onClick={() => handleDelete(id)}
-                            disabled={!id || deletingId === id}
-                            title="Delete Post"
-                            className="p-1 rounded text-red-400 hover:text-red-600 hover:bg-red-50 transition disabled:opacity-50"
+                            onClick={() => handleDelete(post)}
+                            disabled={!id || busy}
+                            title="Delete"
+                            className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </td>
@@ -642,6 +699,18 @@ const AdminPosts = () => {
             </tbody>
           </table>
         </div>
+
+        {loaded && filteredPosts.length > visibleCount && (
+          <div className="border-t border-slate-100 p-2 text-center">
+            <button
+              type="button"
+              onClick={() => setVisibleCount((value) => value + PAGE_SIZE)}
+              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Show more ({filteredPosts.length - visibleCount} remaining)
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
